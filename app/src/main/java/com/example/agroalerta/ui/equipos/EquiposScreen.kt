@@ -205,6 +205,20 @@ private fun FilaEquipo(
             StatusChip(
                 estado = equipo.estado.comoEstadoSensor(),
                 rol = rol,
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(equipo.nombre, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(
+                text = if (rol == Rol.SUPERVISOR) "${equipo.ubicacion} · Último cambio: 06:12" else equipo.ubicacion,
+                fontSize = 11.sp,
+                color = Color(0xFF6C756D)
+            )
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            StatusChip(
+                estado = equipo.estado.comoEstadoSensor(),
+                rol = rol,
                 // El supervisor ve el estado real del equipo (Encendido, Apagado...); el técnico, solo bien/revisar.
                 etiqueta = if (rol == Rol.SUPERVISOR) equipo.estado.etiqueta else null
             )
