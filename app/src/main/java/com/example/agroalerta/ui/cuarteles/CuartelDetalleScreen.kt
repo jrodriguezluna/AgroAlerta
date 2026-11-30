@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -65,6 +64,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.draw.alpha
+import com.example.agroalerta.data.model.EstadoOperativo
+import com.example.agroalerta.ui.components.Etiqueta
 
 @Composable
 fun CuartelDetalleScreen(
@@ -72,8 +79,9 @@ fun CuartelDetalleScreen(
     alertas: List<Alerta>,
     rol: Rol,
     desactualizado: Boolean,
-    actuadoresEnCurso: Set<String>,
+    enCurso: Set<String>,
     onCambiarActuador: (Int, EstadoEquipo) -> Unit,
+    onCambiarSensor: (Int, EstadoOperativo) -> Unit,
     onAtras: () -> Unit,
     onAbrirAlerta: (Int) -> Unit
 ) {
@@ -122,7 +130,14 @@ fun CuartelDetalleScreen(
 
             EncabezadoSeccion("Sensores", detalle = if (desactualizado) "Hace 25 min" else "Hace 2 min")
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                cuartel.sensores.forEach { FilaSensor(it, rol) }
+                cuartel.sensores.forEach {
+                    FilaSensor(
+                        sensor = it,
+                        rol = rol,
+                        enCurso = "sensor-${it.id}" in enCurso,
+                        onCambiarEstado = onCambiarSensor
+                    )
+                }
             }
 
             if (cuartel.actuadores.isNotEmpty()) {
@@ -135,7 +150,7 @@ fun CuartelDetalleScreen(
                         FilaActuador(
                             actuador = it,
                             rol = rol,
-                            enCurso = "actuador-${it.id}" in actuadoresEnCurso,
+                            enCurso = "actuador-${it.id}" in enCurso,
                             onCambiar = onCambiarActuador
                         )
                     }
@@ -261,7 +276,15 @@ private fun aparienciaActuador(actuador: Actuador): Pair<ColoresEstado, ImageVec
 }
 
 @Composable
-private fun FilaSensor(sensor: Sensor, rol: Rol) {
+@OptIn(ExperimentalMaterial3Api::class)
+private fun FilaSensor(
+    sensor: Sensor,
+    rol: Rol,
+    enCurso: Boolean,
+    onCambiarEstado: (Int, EstadoOperativo) -> Unit
+    ) {
+    var abierto by remember { mutableStateOf(false) }
+    val tecnico = rol == Rol.TECNICO
     val supervisor = rol == Rol.SUPERVISOR
     val critico = sensor.estado == EstadoSensor.CRITICO
     val colorTendencia = when (sensor.estado) {
@@ -270,7 +293,12 @@ private fun FilaSensor(sensor: Sensor, rol: Rol) {
         else -> Color(0xFF4F6B52)
     }
 
-    AgroCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+    AgroCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (sensor.estadoOperativo == EstadoOperativo.OK) 1f else 0.55f),
+        shape = RoundedCornerShape(14.dp)
+    ) {
         Row(
             modifier = Modifier.padding(11.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -316,7 +344,55 @@ private fun FilaSensor(sensor: Sensor, rol: Rol) {
                     StatusChip(sensor.estado, rol, compacto = true)
                 }
             } else {
-                StatusChip(sensor.estado, rol)
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StatusChip(sensor.estado, rol)
+                    if (tecnico) {
+                        if (enCurso) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Etiqueta(
+                                texto = sensor.estadoOperativo.etiqueta,
+                                colores = when (sensor.estadoOperativo) {
+                                    EstadoOperativo.OK -> ColoresAgro.normal
+                                    EstadoOperativo.MANTENCION -> ColoresAgro.mantencion
+                                    EstadoOperativo.ERROR -> ColoresAgro.critico
+                                },
+                                modifier = Modifier.clickable { abierto = true },
+                                compacta = true
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (abierto) {
+            // Se elige primero y se guarda después: tocar una opción no manda nada al servidor.
+            var elegido by remember { mutableStateOf(sensor.estadoOperativo) }
+            ModalBottomSheet(onDismissRequest = { abierto = false }) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text("Estado de ${sensor.nombre}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    EstadoOperativo.entries.forEach { opcion ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { elegido = opcion }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = elegido == opcion, onClick = { elegido = opcion })
+                            Text(opcion.etiqueta)
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            abierto = false
+                            onCambiarEstado(sensor.id, elegido)
+                        },
+                        enabled = elegido != sensor.estadoOperativo,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp)
+                    ) { Text("Guardar") }
+                }
             }
         }
     }

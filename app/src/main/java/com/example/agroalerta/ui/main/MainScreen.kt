@@ -201,8 +201,9 @@ fun MainScreen(
                         alertas = alertas.filter { it.cuartelId == id && it.estado != EstadoGestion.RESUELTA },
                         rol = rol,
                         desactualizado = desactualizado,
-                        actuadoresEnCurso = enCurso,
+                        enCurso = enCurso,
                         onCambiarActuador = vm::cambiarEstadoActuador,
+                        onCambiarSensor = vm::cambiarEstadoSensor,
                         onAtras = { nav.popBackStack() },
                         onAbrirAlerta = { nav.navigate(RutasMain.alerta(it)) }
                     )
