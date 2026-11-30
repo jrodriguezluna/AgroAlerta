@@ -3,6 +3,9 @@ package com.example.agroalerta.data.repository
 import com.example.agroalerta.data.model.AccionSugerida
 import com.example.agroalerta.data.model.Actuador
 import com.example.agroalerta.data.model.Alerta
+import com.example.agroalerta.data.model.ConteoActuadores
+import com.example.agroalerta.data.model.ConteoCuarteles
+import com.example.agroalerta.data.model.ConteoSensores
 import com.example.agroalerta.data.model.Cuartel
 import com.example.agroalerta.data.model.EstadoEquipo
 import com.example.agroalerta.data.model.EstadoGestion
@@ -15,6 +18,10 @@ import com.example.agroalerta.data.model.TipoAlerta
 import com.example.agroalerta.data.model.TipoActuador
 import com.example.agroalerta.data.model.TipoSensor
 import com.example.agroalerta.data.model.TipoSistema
+import com.example.agroalerta.data.model.EstadoOperativo
+import com.example.agroalerta.data.model.Promedios
+import com.example.agroalerta.data.model.ResumenPredio
+import kotlinx.coroutines.delay
 
 /**
  * Fuente de datos del monitoreo.
@@ -25,11 +32,14 @@ interface MonitoreoRepository {
     suspend fun cuarteles(): Result<List<Cuartel>>
     suspend fun sistemas(): Result<List<Sistema>>
     suspend fun alertas(): Result<List<Alerta>>
+    suspend fun resumen(): Result<ResumenPredio>
+    suspend fun cambiarEstadoSensor(id: Int, estado: EstadoOperativo): Result<Sensor>
+    suspend fun cambiarEstadoActuador(id: Int, estado: EstadoEquipo): Result<Actuador>
 }
 
 class MonitoreoRepositoryFalso : MonitoreoRepository {
 
-    override suspend fun cuarteles(): Result<List<Cuartel>> = Result.success(listOf(
+    private var datosCuarteles: List<Cuartel> = listOf(
         Cuartel(
             id = 1, nombre = "Cuartel 1", estacion = "Estación Norte", estado = EstadoSensor.NORMAL,
             sensores = listOf(
@@ -93,7 +103,14 @@ class MonitoreoRepositoryFalso : MonitoreoRepository {
                 Actuador("Torre anti-heladas", TipoActuador.TORRE_ANTIHELO, EstadoEquipo.MANTENCION)
             )
         )
-    ))
+    ).map { cuartel ->
+        cuartel.copy(
+        sensores = cuartel.sensores.mapIndexed { i, sensor -> sensor.copy(id = cuartel.id * 100 + i + 1) },
+        actuadores = cuartel.actuadores.mapIndexed { i, act -> act.copy(id = cuartel.id * 100 + 50 + i + 1) }
+        )
+    }
+
+    override suspend fun cuarteles(): Result<List<Cuartel>> = Result.success(datosCuarteles)
 
     override suspend fun sistemas(): Result<List<Sistema>> = Result.success(listOf(
         Sistema(TipoSistema.RIEGO, "Riego", "3/4", "válvulas", EstadoSensor.CRITICO),
@@ -156,4 +173,73 @@ class MonitoreoRepositoryFalso : MonitoreoRepository {
             detectadaA = "17:32", notificadaA = "17:33", revisadaPor = "c.munoz", revisadaA = "17:50", resueltaA = "18:10"
         )
     ))
+
+    override suspend fun cambiarEstadoSensor(id: Int, estado: EstadoOperativo): Result<Sensor> {
+        delay(400) // simula lo que tarda la red, para poder ver el "cargando"
+        var actualizado: Sensor? = null
+        datosCuarteles = datosCuarteles.map { cuartel ->
+            cuartel.copy(sensores = cuartel.sensores.map { sensor ->
+                if (sensor.id == id) sensor.copy(estadoOperativo = estado).also { actualizado = it } else sensor
+            })
+        }
+        return actualizado?.let { Result.success(it) }
+            ?: Result.failure(IllegalArgumentException("Sensor no encontrado"))
+    }
+
+    override suspend fun cambiarEstadoActuador(id: Int, estado: EstadoEquipo): Result<Actuador> {
+        delay(400)
+        var actualizado: Actuador? = null
+        datosCuarteles = datosCuarteles.map { cuartel ->
+            cuartel.copy(actuadores = cuartel.actuadores.map { act ->
+                if (act.id == id) act.copy(estado = estado).also { actualizado = it } else act
+            })
+        }
+        return actualizado?.let { Result.success(it) }
+            ?: Result.failure(IllegalArgumentException("Actuador no encontrado"))
+    }
+
+    override suspend fun resumen(): Result<ResumenPredio> {
+        val sensores = datosCuarteles.flatMap { it.sensores }
+        val actuadores = datosCuarteles.flatMap { it.actuadores }
+        val alertasActivas = alertas().getOrDefault(emptyList())
+            .count { it.estado != EstadoGestion.RESUELTA }
+
+        // Los valores vienen como texto ("8,1"), hay que pasarlos a número para promediar.
+        fun promedio(tipo: TipoSensor): Double? =
+            sensores.filter { it.tipo == tipo }
+                .mapNotNull { it.valor.replace(',', '.').toDoubleOrNull() }
+                .takeIf { it.isNotEmpty() }
+                ?.average()
+
+        return Result.success(
+            ResumenPredio(
+                cuarteles = ConteoCuarteles(
+                    total = datosCuarteles.size,
+                    normal = datosCuarteles.count { it.estado == EstadoSensor.NORMAL },
+                    precaucion = datosCuarteles.count { it.estado == EstadoSensor.PRECAUCION },
+                    critico = datosCuarteles.count { it.estado == EstadoSensor.CRITICO }
+                ),
+                sensores = ConteoSensores(
+                    total = sensores.size,
+                    ok = sensores.count { it.estadoOperativo == EstadoOperativo.OK },
+                    mantencion = sensores.count { it.estadoOperativo == EstadoOperativo.MANTENCION },
+                    error = sensores.count { it.estadoOperativo == EstadoOperativo.ERROR }
+                ),
+                actuadores = ConteoActuadores(
+                    total = actuadores.size,
+                    encendidos = actuadores.count { it.estado == EstadoEquipo.ENCENDIDO },
+                    apagados = actuadores.count { it.estado == EstadoEquipo.APAGADO },
+                    otros = actuadores.count {
+                        it.estado != EstadoEquipo.ENCENDIDO && it.estado != EstadoEquipo.APAGADO
+                    }
+                ),
+                alertasActivas = alertasActivas,
+                estanquePct = 72.0,
+                promedios = Promedios(
+                    humedadSuelo = promedio(TipoSensor.HUMEDAD_SUELO),
+                    temperatura = promedio(TipoSensor.TEMPERATURA)
+                )
+            )
+        )
+    }
 }
