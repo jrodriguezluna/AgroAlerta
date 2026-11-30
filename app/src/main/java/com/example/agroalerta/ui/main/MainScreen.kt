@@ -90,10 +90,16 @@ fun MainScreen(
     val entradaActual by nav.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination?.route
 
-    val alertas by vm.alertas.collectAsState()
-    val cuarteles by vm.cuarteles.collectAsState()
-    val sistemas by vm.sistemas.collectAsState()
-    val desactualizado by vm.datosDesactualizados.collectAsState()
+    val estadoAlertas by vm.alertas.collectAsState()
+    val estadoCuarteles by vm.cuarteles.collectAsState()
+    val estadoSistemas by vm.sistemas.collectAsState()
+    val alertas = estadoAlertas.datos.orEmpty()
+    val cuarteles = estadoCuarteles.datos.orEmpty()
+    val sistemas = estadoSistemas.datos.orEmpty()
+    // Hay error pero aún tenemos datos viejos: se muestra el banner "últimas lecturas".
+    val desactualizado = estadoCuarteles.error != null && estadoCuarteles.datos != null
+
+
     val alertasActivas = alertas.count { it.estado != EstadoGestion.RESUELTA }
     val iniciales = remember(nombre) { iniciales(nombre) }
 
@@ -129,7 +135,7 @@ fun MainScreen(
                     onPerfil = { nav.navigate(RutasMain.PERFIL) },
                     onIrAlertas = { irATab(RutasMain.ALERTAS) },
                     onAbrirCuartel = { nav.navigate(RutasMain.cuartel(it)) },
-                    onAlternarDesactualizado = vm::alternarDatosDesactualizados
+                    onAlternarDesactualizado = vm::cargarTodo
                 )
             }
 
@@ -141,7 +147,7 @@ fun MainScreen(
                     desactualizado = desactualizado,
                     onPerfil = { nav.navigate(RutasMain.PERFIL) },
                     onAbrirCuartel = { nav.navigate(RutasMain.cuartel(it)) },
-                    onAlternarDesactualizado = vm::alternarDatosDesactualizados
+                    onAlternarDesactualizado = vm::cargarTodo
                 )
             }
 
@@ -171,7 +177,7 @@ fun MainScreen(
                     desactualizado = desactualizado,
                     onPerfil = { nav.navigate(RutasMain.PERFIL) },
                     onAbrirAlerta = { nav.navigate(RutasMain.alerta(it)) },
-                    onAlternarDesactualizado = vm::alternarDatosDesactualizados
+                    onAlternarDesactualizado = vm::cargarTodo
                 )
             }
 
@@ -186,7 +192,7 @@ fun MainScreen(
                         alerta = alerta,
                         rol = rol,
                         onAtras = { nav.popBackStack() },
-                        onMarcarRevisada = { vm.marcarRevisada(id, nombre) }
+                        onMarcarRevisada = { }
                     )
                 }
             }
