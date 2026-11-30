@@ -7,26 +7,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +56,6 @@ fun AlertasScreen(
     desactualizado: Boolean,
     onPerfil: () -> Unit,
     onAbrirAlerta: (Int) -> Unit,
-    onAlternarDesactualizado: () -> Unit
 ) {
     var pestana by rememberSaveable { mutableStateOf(0) }   // 0 = Activas, 1 = Historial
     var filtro by rememberSaveable { mutableStateOf(0) }    // índice en Filtros
@@ -130,16 +124,6 @@ fun AlertasScreen(
                         delDia.forEach { AlertaItem(it, onClick = { onAbrirAlerta(it.id) }) }
                     }
                 }
-            }
-
-            TextButton(onClick = onAlternarDesactualizado, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Icon(
-                    if (desactualizado) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(5.dp))
-                Text(if (desactualizado) "Ocultar aviso" else "Simular datos desactualizados", fontSize = 12.sp)
             }
         }
     }

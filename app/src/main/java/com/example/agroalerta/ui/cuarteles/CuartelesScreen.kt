@@ -5,24 +5,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +41,6 @@ fun CuartelesScreen(
     desactualizado: Boolean,
     onPerfil: () -> Unit,
     onAbrirCuartel: (Int) -> Unit,
-    onAlternarDesactualizado: () -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
         AgroTopBar(titulo = "Cuarteles", rol = rol, iniciales = iniciales, onPerfil = onPerfil)
@@ -71,16 +64,6 @@ fun CuartelesScreen(
                 cuarteles.forEach { cuartel ->
                     TarjetaCuartel(cuartel, rol, onClick = { onAbrirCuartel(cuartel.id) })
                 }
-            }
-
-            TextButton(onClick = onAlternarDesactualizado, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Icon(
-                    if (desactualizado) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(5.dp))
-                Text(if (desactualizado) "Ocultar aviso" else "Simular datos desactualizados", fontSize = 12.sp)
             }
         }
     }

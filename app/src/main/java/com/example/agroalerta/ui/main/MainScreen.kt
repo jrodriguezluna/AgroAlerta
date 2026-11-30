@@ -2,6 +2,7 @@ package com.example.agroalerta.ui.main
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Notifications
@@ -12,8 +13,11 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -22,7 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.agroalerta.data.session.SessionManager
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -31,26 +34,23 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.agroalerta.data.local.Rol
 import com.example.agroalerta.data.model.EstadoGestion
+import com.example.agroalerta.data.session.SessionManager
 import com.example.agroalerta.ui.alertas.AlertaDetalleScreen
 import com.example.agroalerta.ui.alertas.AlertasScreen
 import com.example.agroalerta.ui.cuarteles.CuartelDetalleScreen
 import com.example.agroalerta.ui.cuarteles.CuartelesScreen
 import com.example.agroalerta.ui.home.HomeScreen
+import com.example.agroalerta.ui.navigation.Pestana
+import com.example.agroalerta.ui.navigation.puedeAcceder
+import com.example.agroalerta.ui.navigation.rutaInicial
+import com.example.agroalerta.ui.navigation.tabsPara
 import com.example.agroalerta.ui.perfil.PerfilScreen
+import com.example.agroalerta.ui.resumen.ResumenScreen
 import com.example.agroalerta.ui.theme.FondoApp
 import com.example.agroalerta.ui.theme.FondoNav
 import com.example.agroalerta.ui.theme.RojoCritico
 import com.example.agroalerta.ui.theme.VerdeContenedor
 import com.example.agroalerta.ui.theme.VerdeTexto
-import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.runtime.LaunchedEffect
-import com.example.agroalerta.ui.navigation.Pestana
-import com.example.agroalerta.ui.navigation.puedeAcceder
-import com.example.agroalerta.ui.navigation.rutaInicial
-import com.example.agroalerta.ui.navigation.tabsPara
-import com.example.agroalerta.ui.resumen.ResumenScreen
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 
 /** Rutas internas de la zona con barra de navegación inferior. */
 object RutasMain {
@@ -162,8 +162,7 @@ fun MainScreen(
                     desactualizado = desactualizado,
                     onPerfil = { nav.navigate(RutasMain.PERFIL) },
                     onIrAlertas = { irATab(RutasMain.ALERTAS) },
-                    onAbrirCuartel = { nav.navigate(RutasMain.cuartel(it)) },
-                    onAlternarDesactualizado = vm::cargarTodo
+                    onAbrirCuartel = { nav.navigate(RutasMain.cuartel(it)) }
                 )
             }
 
@@ -174,8 +173,7 @@ fun MainScreen(
                     cuarteles = cuarteles,
                     desactualizado = desactualizado,
                     onPerfil = { nav.navigate(RutasMain.PERFIL) },
-                    onAbrirCuartel = { nav.navigate(RutasMain.cuartel(it)) },
-                    onAlternarDesactualizado = vm::cargarTodo
+                    onAbrirCuartel = { nav.navigate(RutasMain.cuartel(it)) }
                 )
             }
 
@@ -217,8 +215,7 @@ fun MainScreen(
                     alertas = alertas,
                     desactualizado = desactualizado,
                     onPerfil = { nav.navigate(RutasMain.PERFIL) },
-                    onAbrirAlerta = { nav.navigate(RutasMain.alerta(it)) },
-                    onAlternarDesactualizado = vm::cargarTodo
+                    onAbrirAlerta = { nav.navigate(RutasMain.alerta(it)) }
                 )
             }
 
@@ -232,8 +229,7 @@ fun MainScreen(
                     AlertaDetalleScreen(
                         alerta = alerta,
                         rol = rol,
-                        onAtras = { nav.popBackStack() },
-                        onMarcarRevisada = { }
+                        onAtras = { nav.popBackStack() }
                     )
                 }
             }

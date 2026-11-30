@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.HomeRepairService
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,21 +44,18 @@ import com.example.agroalerta.data.model.Alerta
 import com.example.agroalerta.data.model.EstadoGestion
 import com.example.agroalerta.ui.components.AgroCard
 import com.example.agroalerta.ui.components.AgroTopBar
-import com.example.agroalerta.ui.components.BotonPrimario
 import com.example.agroalerta.ui.components.CajaInformativa
 import com.example.agroalerta.ui.components.ChipGestion
 import com.example.agroalerta.ui.components.ChipSeveridad
 import com.example.agroalerta.ui.components.EncabezadoSeccion
 import com.example.agroalerta.ui.components.IconoAlerta
 import com.example.agroalerta.ui.components.colores
-import com.example.agroalerta.ui.theme.BordeSuave
 
 @Composable
 fun AlertaDetalleScreen(
     alerta: Alerta,
     rol: Rol,
     onAtras: () -> Unit,
-    onMarcarRevisada: () -> Unit
 ) {
     val supervisor = rol == Rol.SUPERVISOR
     val colores = alerta.severidad.colores()
@@ -126,10 +122,10 @@ fun AlertaDetalleScreen(
 
                 Spacer(Modifier.height(14.dp))
                 when (alerta.estado) {
-                    EstadoGestion.NUEVA -> BotonPrimario(
-                        texto = "Marcar como revisada",
-                        icono = Icons.Rounded.TaskAlt,
-                        onClick = onMarcarRevisada
+                    EstadoGestion.NUEVA -> CajaInformativa(
+                        icono = Icons.Rounded.Info,
+                        titulo = "Alerta nueva",
+                        detalle = "Pendiente de revisión"
                     )
                     EstadoGestion.REVISADA -> CajaInformativa(
                         icono = Icons.Rounded.Verified,

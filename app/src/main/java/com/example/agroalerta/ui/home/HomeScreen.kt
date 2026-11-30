@@ -23,15 +23,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +53,6 @@ import com.example.agroalerta.ui.components.EncabezadoSeccion
 import com.example.agroalerta.ui.components.StaleBanner
 import com.example.agroalerta.ui.components.StatusChip
 import com.example.agroalerta.ui.components.icono
-import com.example.agroalerta.ui.components.paraRol
 import com.example.agroalerta.ui.components.visual
 import com.example.agroalerta.ui.theme.RojoCritico
 import com.example.agroalerta.ui.theme.VerdePrimario
@@ -72,7 +68,6 @@ fun HomeScreen(
     onPerfil: () -> Unit,
     onIrAlertas: () -> Unit,
     onAbrirCuartel: (Int) -> Unit,
-    onAlternarDesactualizado: () -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
         AgroTopBar(
@@ -124,20 +119,6 @@ fun HomeScreen(
                 }
             } else {
                 Spacer(Modifier.height(8.dp))
-            }
-
-            // Solo para la demostración: alterna entre datos al día y datos desactualizados.
-            TextButton(onClick = onAlternarDesactualizado, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Icon(
-                    if (desactualizado) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(5.dp))
-                Text(
-                    if (desactualizado) "Ver datos actualizados" else "Simular datos desactualizados",
-                    fontSize = 12.sp
-                )
             }
         }
     }
