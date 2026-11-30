@@ -38,6 +38,7 @@ import com.example.agroalerta.ui.theme.BordeSuave
 import com.example.agroalerta.ui.theme.FondoApp
 import com.example.agroalerta.ui.theme.VerdePrimario
 import com.example.agroalerta.ui.theme.VerdeTexto
+import com.example.agroalerta.data.local.etiqueta
 
 /**
  * Barra superior de la app. Si recibe [onAtras] muestra la flecha; si no, el logo.
@@ -89,7 +90,7 @@ fun AgroTopBar(
             if (rol != null) {
                 val forma = RoundedCornerShape(8.dp)
                 Text(
-                    text = if (rol == Rol.SUPERVISOR) "Supervisor" else "Técnico",
+                    text = rol.etiqueta,
                     modifier = Modifier
                         .clip(forma)
                         .background(Color(0xFFE5F2E2))
