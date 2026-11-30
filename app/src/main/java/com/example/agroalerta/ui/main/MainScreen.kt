@@ -42,6 +42,13 @@ import com.example.agroalerta.ui.theme.FondoNav
 import com.example.agroalerta.ui.theme.RojoCritico
 import com.example.agroalerta.ui.theme.VerdeContenedor
 import com.example.agroalerta.ui.theme.VerdeTexto
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.runtime.LaunchedEffect
+import com.example.agroalerta.ui.navigation.Pestana
+import com.example.agroalerta.ui.navigation.puedeAcceder
+import com.example.agroalerta.ui.navigation.rutaInicial
+import com.example.agroalerta.ui.navigation.tabsPara
+import com.example.agroalerta.ui.resumen.ResumenScreen
 
 /** Rutas internas de la zona con barra de navegación inferior. */
 object RutasMain {
@@ -51,6 +58,7 @@ object RutasMain {
     const val ALERTAS = "alertas"
     const val ALERTA = "alerta/{id}"
     const val PERFIL = "perfil"
+    const val RESUMEN = "resumen"
 
     fun cuartel(id: Int) = "cuartel/$id"
     fun alerta(id: Int) = "alerta/$id"
@@ -64,11 +72,13 @@ private data class DestinoTab(
     val icono: ImageVector
 )
 
-private val Tabs = listOf(
-    DestinoTab(RutasMain.HOME, "home", "Inicio", Icons.Rounded.Home),
-    DestinoTab(RutasMain.CUARTELES, "cuartel", "Cuarteles", Icons.Rounded.GridView),
-    DestinoTab(RutasMain.ALERTAS, "alerta", "Alertas", Icons.Rounded.Notifications)
-)
+/** Cada pestaña de Permisos.kt necesita además un texto y un ícono para dibujarse. */
+private fun Pestana.aDestino(): DestinoTab = when (this) {
+    Pestana.INICIO -> DestinoTab(ruta, "home", "Inicio", Icons.Rounded.Home)
+    Pestana.RESUMEN -> DestinoTab(ruta, "resumen", "Resumen", Icons.Rounded.Dashboard)
+    Pestana.CUARTELES -> DestinoTab(ruta, "cuartel", "Cuarteles", Icons.Rounded.GridView)
+    Pestana.ALERTAS -> DestinoTab(ruta, "alerta", "Alertas", Icons.Rounded.Notifications)
+}
 
 private fun iniciales(nombre: String): String =
     nombre.trim().split(" ")
@@ -93,20 +103,28 @@ fun MainScreen(
     val estadoAlertas by vm.alertas.collectAsState()
     val estadoCuarteles by vm.cuarteles.collectAsState()
     val estadoSistemas by vm.sistemas.collectAsState()
+    val estadoResumen by vm.resumen.collectAsState()
     val alertas = estadoAlertas.datos.orEmpty()
     val cuarteles = estadoCuarteles.datos.orEmpty()
     val sistemas = estadoSistemas.datos.orEmpty()
     // Hay error pero aún tenemos datos viejos: se muestra el banner "últimas lecturas".
     val desactualizado = estadoCuarteles.error != null && estadoCuarteles.datos != null
 
-
     val alertasActivas = alertas.count { it.estado != EstadoGestion.RESUELTA }
     val iniciales = remember(nombre) { iniciales(nombre) }
 
+    val tabs = remember(rol) { tabsPara(rol).map { it.aDestino() } }
+
     fun irATab(ruta: String) {
         nav.navigate(ruta) {
-            popUpTo(RutasMain.HOME) { inclusive = false }
+            popUpTo(rutaInicial(rol)) { inclusive = false }
             launchSingleTop = true
+        }
+    }
+    // Segunda capa de seguridad: si por cualquier motivo se llega a una ruta no permitida, se redirige.
+    LaunchedEffect(rutaActual, rol) {
+        if (rutaActual != null && !puedeAcceder(rol, rutaActual)) {
+            irATab(rutaInicial(rol))
         }
     }
 
@@ -115,13 +133,13 @@ fun MainScreen(
         bottomBar = {
             // El perfil se abre desde la barra superior y no muestra la barra inferior.
             if (rutaActual != RutasMain.PERFIL) {
-                BarraInferior(rutaActual, alertasActivas, onSeleccionar = ::irATab)
+                BarraInferior(tabs, rutaActual, alertasActivas, onSeleccionar = ::irATab)
             }
         }
     ) { padding ->
         NavHost(
             navController = nav,
-            startDestination = RutasMain.HOME,
+            startDestination = rutaInicial(rol),
             modifier = Modifier.padding(padding)
         ) {
             composable(RutasMain.HOME) {
@@ -148,6 +166,16 @@ fun MainScreen(
                     onPerfil = { nav.navigate(RutasMain.PERFIL) },
                     onAbrirCuartel = { nav.navigate(RutasMain.cuartel(it)) },
                     onAlternarDesactualizado = vm::cargarTodo
+                )
+            }
+
+            composable(RutasMain.RESUMEN) {
+                ResumenScreen(
+                    estado = estadoResumen,
+                    iniciales = iniciales,
+                    rol = rol,
+                    onPerfil = { nav.navigate(RutasMain.PERFIL) },
+                    onReintentar = vm::cargarTodo
                 )
             }
 
@@ -212,12 +240,13 @@ fun MainScreen(
 
 @Composable
 private fun BarraInferior(
+    tabs: List<DestinoTab>,
     rutaActual: String?,
     alertasActivas: Int,
     onSeleccionar: (String) -> Unit
 ) {
     NavigationBar(containerColor = FondoNav) {
-        Tabs.forEach { tab ->
+        tabs.forEach { tab ->
             val seleccionada = rutaActual?.startsWith(tab.prefijo) == true
             val badge = if (tab.ruta == RutasMain.ALERTAS) alertasActivas else 0
 
