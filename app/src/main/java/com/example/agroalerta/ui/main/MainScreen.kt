@@ -5,7 +5,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -23,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.agroalerta.data.session.SessionManager
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -35,7 +35,6 @@ import com.example.agroalerta.ui.alertas.AlertaDetalleScreen
 import com.example.agroalerta.ui.alertas.AlertasScreen
 import com.example.agroalerta.ui.cuarteles.CuartelDetalleScreen
 import com.example.agroalerta.ui.cuarteles.CuartelesScreen
-import com.example.agroalerta.ui.equipos.EquiposScreen
 import com.example.agroalerta.ui.home.HomeScreen
 import com.example.agroalerta.ui.perfil.PerfilScreen
 import com.example.agroalerta.ui.theme.FondoApp
@@ -49,7 +48,6 @@ object RutasMain {
     const val HOME = "home"
     const val CUARTELES = "cuarteles"
     const val CUARTEL = "cuartel/{id}"
-    const val EQUIPOS = "equipos"
     const val ALERTAS = "alertas"
     const val ALERTA = "alerta/{id}"
     const val PERFIL = "perfil"
@@ -69,7 +67,6 @@ private data class DestinoTab(
 private val Tabs = listOf(
     DestinoTab(RutasMain.HOME, "home", "Inicio", Icons.Rounded.Home),
     DestinoTab(RutasMain.CUARTELES, "cuartel", "Cuarteles", Icons.Rounded.GridView),
-    DestinoTab(RutasMain.EQUIPOS, "equipos", "Equipos", Icons.Rounded.Settings),
     DestinoTab(RutasMain.ALERTAS, "alerta", "Alertas", Icons.Rounded.Notifications)
 )
 
@@ -83,16 +80,19 @@ private fun iniciales(nombre: String): String =
 
 @Composable
 fun MainScreen(
-    nombre: String,
-    rol: Rol,
     onCerrarSesion: () -> Unit,
     vm: MonitoreoViewModel = viewModel()
 ) {
+    val sesion by SessionManager.sesion.collectAsState()
+    val nombre = sesion?.usuario?.nombre.orEmpty()
+    val rol = sesion?.usuario?.rol ?: Rol.TECNICO
     val nav = rememberNavController()
     val entradaActual by nav.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination?.route
 
     val alertas by vm.alertas.collectAsState()
+    val cuarteles by vm.cuarteles.collectAsState()
+    val sistemas by vm.sistemas.collectAsState()
     val desactualizado by vm.datosDesactualizados.collectAsState()
     val alertasActivas = alertas.count { it.estado != EstadoGestion.RESUELTA }
     val iniciales = remember(nombre) { iniciales(nombre) }
@@ -122,8 +122,8 @@ fun MainScreen(
                 HomeScreen(
                     rol = rol,
                     iniciales = iniciales,
-                    cuarteles = vm.cuarteles,
-                    sistemas = vm.sistemas,
+                    cuarteles = cuarteles,
+                    sistemas = sistemas,
                     alertasActivas = alertasActivas,
                     desactualizado = desactualizado,
                     onPerfil = { nav.navigate(RutasMain.PERFIL) },
@@ -137,7 +137,7 @@ fun MainScreen(
                 CuartelesScreen(
                     rol = rol,
                     iniciales = iniciales,
-                    cuarteles = vm.cuarteles,
+                    cuarteles = cuarteles,
                     desactualizado = desactualizado,
                     onPerfil = { nav.navigate(RutasMain.PERFIL) },
                     onAbrirCuartel = { nav.navigate(RutasMain.cuartel(it)) },
@@ -150,7 +150,7 @@ fun MainScreen(
                 arguments = listOf(navArgument("id") { type = NavType.IntType })
             ) { entrada ->
                 val id = entrada.arguments?.getInt("id") ?: 0
-                val cuartel = vm.cuarteles.firstOrNull { it.id == id }
+                val cuartel = cuarteles.firstOrNull { it.id == id }
                 if (cuartel != null) {
                     CuartelDetalleScreen(
                         cuartel = cuartel,
@@ -161,15 +161,6 @@ fun MainScreen(
                         onAbrirAlerta = { nav.navigate(RutasMain.alerta(it)) }
                     )
                 }
-            }
-
-            composable(RutasMain.EQUIPOS) {
-                EquiposScreen(
-                    rol = rol,
-                    iniciales = iniciales,
-                    grupos = vm.gruposEquipos,
-                    onPerfil = { nav.navigate(RutasMain.PERFIL) }
-                )
             }
 
             composable(RutasMain.ALERTAS) {

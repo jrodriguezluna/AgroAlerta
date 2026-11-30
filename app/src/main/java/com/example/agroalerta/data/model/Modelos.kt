@@ -1,7 +1,15 @@
 package com.example.agroalerta.data.model
 
+import com.example.agroalerta.data.local.Rol
+
 /** Estado de una lectura de sensor o de un cuartel completo. */
 enum class EstadoSensor { NORMAL, PRECAUCION, CRITICO, SIN_DATOS }
+
+enum class EstadoOperativo(val etiqueta: String) {
+    OK("OK"),
+    MANTENCION("En mantención"),
+    ERROR("Error")
+}
 
 enum class EstadoEquipo(val etiqueta: String) {
     ENCENDIDO("Encendido"),
@@ -51,7 +59,9 @@ data class Sensor(
     val estado: EstadoSensor,
     val umbral: String,
     val tendencia: Tendencia,
-    val historial: List<Float>
+    val historial: List<Float>,
+    val id: Int = 0,
+    val estadoOperativo: EstadoOperativo = EstadoOperativo.OK
 )
 
 data class Cuartel(
@@ -68,7 +78,8 @@ data class Cuartel(
 data class Actuador(
     val nombre: String,
     val tipo: TipoActuador,
-    val estado: EstadoEquipo
+    val estado: EstadoEquipo,
+    val id: Int = 0
 )
 
 /** Tarjeta de la vista general del predio (riego, anti-heladas, estanque, clima). */
@@ -82,13 +93,48 @@ data class Sistema(
     val porcentaje: Float? = null
 )
 
-data class Equipo(
+data class Usuario(
+    val id: Int,
     val nombre: String,
-    val ubicacion: String,
-    val estado: EstadoEquipo
+    val email: String,
+    val rol: Rol,
+    val telefono: String? = null
 )
 
-data class GrupoEquipos(val titulo: String, val equipos: List<Equipo>)
+data class ConteoCuarteles(
+    val total: Int,
+    val normal: Int,
+    val precaucion: Int,
+    val critico: Int
+)
+
+data class ConteoSensores(
+    val total: Int,
+    val ok: Int,
+    val mantencion: Int,
+    val error: Int
+)
+
+data class ConteoActuadores(
+    val total: Int,
+    val encendidos: Int,
+    val apagados: Int,
+    val otros: Int
+)
+
+data class Promedios(
+    val humedadSuelo: Double?,
+    val temperatura: Double?
+)
+
+data class ResumenPredio(
+    val cuarteles: ConteoCuarteles,
+    val sensores: ConteoSensores,
+    val actuadores: ConteoActuadores,
+    val alertasActivas: Int,
+    val estanquePct: Double,
+    val promedios: Promedios
+)
 
 data class AccionSugerida(
     val titulo: String,

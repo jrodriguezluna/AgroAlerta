@@ -4,11 +4,9 @@ import com.example.agroalerta.data.model.AccionSugerida
 import com.example.agroalerta.data.model.Actuador
 import com.example.agroalerta.data.model.Alerta
 import com.example.agroalerta.data.model.Cuartel
-import com.example.agroalerta.data.model.Equipo
 import com.example.agroalerta.data.model.EstadoEquipo
 import com.example.agroalerta.data.model.EstadoGestion
 import com.example.agroalerta.data.model.EstadoSensor
-import com.example.agroalerta.data.model.GrupoEquipos
 import com.example.agroalerta.data.model.Sensor
 import com.example.agroalerta.data.model.Severidad
 import com.example.agroalerta.data.model.Sistema
@@ -21,20 +19,17 @@ import com.example.agroalerta.data.model.TipoSistema
 /**
  * Fuente de datos del monitoreo.
  *
- * En esta entrega la implementación es [MonitoreoRepositoryFalso] (datos hardcodeados).
- * En la siguiente, se crea otra implementación con Retrofit + Room (caché) y el
- * ViewModel no cambia: solo se cambia qué implementación usa.
+ * La implementación actual es [MonitoreoRepositoryFalso]; la remota usará Retrofit.
  */
 interface MonitoreoRepository {
-    fun cuarteles(): List<Cuartel>
-    fun sistemas(): List<Sistema>
-    fun gruposEquipos(): List<GrupoEquipos>
-    fun alertas(): List<Alerta>
+    suspend fun cuarteles(): Result<List<Cuartel>>
+    suspend fun sistemas(): Result<List<Sistema>>
+    suspend fun alertas(): Result<List<Alerta>>
 }
 
 class MonitoreoRepositoryFalso : MonitoreoRepository {
 
-    override fun cuarteles(): List<Cuartel> = listOf(
+    override suspend fun cuarteles(): Result<List<Cuartel>> = Result.success(listOf(
         Cuartel(
             id = 1, nombre = "Cuartel 1", estacion = "Estación Norte", estado = EstadoSensor.NORMAL,
             sensores = listOf(
@@ -98,44 +93,16 @@ class MonitoreoRepositoryFalso : MonitoreoRepository {
                 Actuador("Torre anti-heladas", TipoActuador.TORRE_ANTIHELO, EstadoEquipo.MANTENCION)
             )
         )
-    )
+    ))
 
-    override fun sistemas(): List<Sistema> = listOf(
+    override suspend fun sistemas(): Result<List<Sistema>> = Result.success(listOf(
         Sistema(TipoSistema.RIEGO, "Riego", "3/4", "válvulas", EstadoSensor.CRITICO),
         Sistema(TipoSistema.ANTIHELADAS, "Anti-heladas", "Activo", "en C4", EstadoSensor.NORMAL),
         Sistema(TipoSistema.ESTANQUE, "Estanque", "72", "%", EstadoSensor.NORMAL, porcentaje = 0.72f),
         Sistema(TipoSistema.CLIMA, "Clima", "4,2", "°C", EstadoSensor.PRECAUCION)
-    )
+    ))
 
-    override fun gruposEquipos(): List<GrupoEquipos> = listOf(
-        GrupoEquipos(
-            "Electroválvulas", listOf(
-                Equipo("Válvula C1", "Cuartel 1", EstadoEquipo.ENCENDIDO),
-                Equipo("Válvula C2", "Cuartel 2", EstadoEquipo.ENCENDIDO),
-                Equipo("Válvula C3", "Cuartel 3", EstadoEquipo.FALLA),
-                Equipo("Válvula C4", "Cuartel 4", EstadoEquipo.ENCENDIDO)
-            )
-        ),
-        GrupoEquipos(
-            "Bombas de impulsión", listOf(
-                Equipo("Bomba 1", "Cuartel 1", EstadoEquipo.ENCENDIDO),
-                Equipo("Bomba 2", "Cuartel 2", EstadoEquipo.APAGADO),
-                Equipo("Bomba 3", "Cuartel 3", EstadoEquipo.ENCENDIDO),
-                Equipo("Bomba 4", "Cuartel 4", EstadoEquipo.ENCENDIDO)
-            )
-        ),
-        GrupoEquipos(
-            "Sistema anti-heladas", listOf(
-                Equipo("Torre C1", "Cuartel 1", EstadoEquipo.ENCENDIDO),
-                Equipo("Torre C2", "Cuartel 2", EstadoEquipo.ENCENDIDO),
-                Equipo("Torre C3", "Cuartel 3", EstadoEquipo.ENCENDIDO),
-                Equipo("Torre C4", "Cuartel 4", EstadoEquipo.MANTENCION),
-                Equipo("Control remoto", "Estación Sur", EstadoEquipo.SIN_RESPUESTA)
-            )
-        )
-    )
-
-    override fun alertas(): List<Alerta> = listOf(
+    override suspend fun alertas(): Result<List<Alerta>> = Result.success(listOf(
         Alerta(
             id = 1, titulo = "Riesgo de helada", tipo = TipoAlerta.HELADA,
             severidad = Severidad.CRITICA, estado = EstadoGestion.NUEVA,
@@ -188,5 +155,5 @@ class MonitoreoRepositoryFalso : MonitoreoRepository {
             accion = null,
             detectadaA = "17:32", notificadaA = "17:33", revisadaPor = "c.munoz", revisadaA = "17:50", resueltaA = "18:10"
         )
-    )
+    ))
 }

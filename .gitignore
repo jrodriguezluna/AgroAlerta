@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+backend/node_modules/
+backend/.env
+plan_y_divisi_n_de_tareas_agroalerta_aws_rds_postgresql.md

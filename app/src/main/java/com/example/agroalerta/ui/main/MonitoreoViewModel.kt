@@ -1,10 +1,10 @@
 package com.example.agroalerta.ui.main
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.agroalerta.data.model.Alerta
 import com.example.agroalerta.data.model.Cuartel
 import com.example.agroalerta.data.model.EstadoGestion
-import com.example.agroalerta.data.model.GrupoEquipos
 import com.example.agroalerta.data.model.Sistema
 import com.example.agroalerta.data.repository.MonitoreoRepository
 import com.example.agroalerta.data.repository.MonitoreoRepositoryFalso
@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,12 +25,22 @@ class MonitoreoViewModel : ViewModel() {
 
     private val repositorio: MonitoreoRepository = MonitoreoRepositoryFalso()
 
-    val cuarteles: List<Cuartel> = repositorio.cuarteles()
-    val sistemas: List<Sistema> = repositorio.sistemas()
-    val gruposEquipos: List<GrupoEquipos> = repositorio.gruposEquipos()
+    private val _cuarteles = MutableStateFlow<List<Cuartel>>(emptyList())
+    val cuarteles: StateFlow<List<Cuartel>> = _cuarteles.asStateFlow()
 
-    private val _alertas = MutableStateFlow(repositorio.alertas())
+    private val _sistemas = MutableStateFlow<List<Sistema>>(emptyList())
+    val sistemas: StateFlow<List<Sistema>> = _sistemas.asStateFlow()
+
+    private val _alertas = MutableStateFlow<List<Alerta>>(emptyList())
     val alertas: StateFlow<List<Alerta>> = _alertas.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            _cuarteles.value = repositorio.cuarteles().getOrThrow()
+            _sistemas.value = repositorio.sistemas().getOrThrow()
+            _alertas.value = repositorio.alertas().getOrThrow()
+        }
+    }
 
     /** Simula la conectividad intermitente: muestra el banner de "últimas lecturas". */
     private val _datosDesactualizados = MutableStateFlow(false)
