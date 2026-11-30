@@ -40,6 +40,22 @@ Para entrar como Técnico, registrar una cuenta nueva desde la pantalla de regis
 2. Abrirlo en Android Studio y esperar el Gradle Sync.
 3. Ejecutarlo en un emulador o celular con Android 7.0 (API 24) o superior.
 
+## Backend
+
+Requiere Node.js 20 o superior y PostgreSQL (AWS RDS):
+
+1. Entrar a `backend/` e instalar dependencias con `npm install`.
+2. Copiar `.env.example` como `.env` y configurar `DATABASE_URL`, `JWT_SECRET` y `API_KEY_DISPOSITIVOS`.
+3. Ejecutar `npm run dev`. Al iniciar, se aplica el esquema y se insertan los datos de prueba si `usuarios` está vacía.
+
+El seed crea estas cuentas de prueba:
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Supervisor | supervisor@agroalerta.cl | supervisor123 |
+| Técnico | tecnico@agroalerta.cl | tecnico123 |
+| Gerente | gerente@agroalerta.cl | gerente123 |
+
 ## Integrantes
 
 - Brandom Hormazábal

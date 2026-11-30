@@ -1,0 +1,68 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  calcularEstadoCuartel,
+  calcularEstadoSensor,
+  calcularTendencia,
+} = require('../src/services/monitoreo');
+const { formatearUmbral, formatearValor } = require('../src/services/formato');
+
+function sensor(overrides = {}) {
+  return {
+    valor: 50,
+    estado_operativo: 'OK',
+    umbral_min: 35,
+    umbral_max: null,
+    ...overrides,
+  };
+}
+
+test('sensor sin valor u operativo da SIN_DATOS', () => {
+  assert.equal(calcularEstadoSensor(sensor({ valor: null })), 'SIN_DATOS');
+  assert.equal(calcularEstadoSensor(sensor({ estado_operativo: 'MANTENCION' })), 'SIN_DATOS');
+});
+
+test('clasifica salidas del umbral según el 5 por ciento', () => {
+  assert.equal(calcularEstadoSensor(sensor({ valor: 33.25 })), 'PRECAUCION');
+  assert.equal(calcularEstadoSensor(sensor({ valor: 33.24 })), 'CRITICO');
+  assert.equal(
+    calcularEstadoSensor(sensor({ valor: 945, umbral_min: null, umbral_max: 900 })),
+    'PRECAUCION',
+  );
+  assert.equal(
+    calcularEstadoSensor(sensor({ valor: 945.1, umbral_min: null, umbral_max: 900 })),
+    'CRITICO',
+  );
+});
+
+test('marca precaución cerca de un límite y normal en el rango', () => {
+  assert.equal(calcularEstadoSensor(sensor({ valor: 38 })), 'PRECAUCION');
+  assert.equal(calcularEstadoSensor(sensor({ valor: 39 })), 'NORMAL');
+});
+
+test('cuartel usa el peor estado con datos o SIN_DATOS si no hay ninguno', () => {
+  assert.equal(
+    calcularEstadoCuartel([
+      sensor({ valor: null }),
+      sensor({ valor: 36 }),
+      sensor({ valor: 31 }),
+    ]),
+    'CRITICO',
+  );
+  assert.equal(calcularEstadoCuartel([sensor({ valor: null })]), 'SIN_DATOS');
+});
+
+test('tendencia compara la primera y última lectura disponibles', () => {
+  assert.equal(calcularTendencia([100, 100, 100, 100, 100, 103]), 'ESTABLE');
+  assert.equal(calcularTendencia([100, 100, 100, 100, 100, 104]), 'SUBE');
+  assert.equal(calcularTendencia([100, 100, 100, 100, 100, 96]), 'BAJA');
+  assert.equal(calcularTendencia([null, 100, null]), 'ESTABLE');
+});
+
+test('formatea valor decimal y los tres estilos de umbral', () => {
+  assert.equal(formatearValor(8.1), '8,1');
+  assert.equal(formatearValor(null), '—');
+  assert.equal(formatearUmbral(35, null, '%'), 'mín. 35 %');
+  assert.equal(formatearUmbral(null, 900, 'W/m²'), 'máx. 900 W/m²');
+  assert.equal(formatearUmbral(40, 80, '%'), '40–80 %');
+});

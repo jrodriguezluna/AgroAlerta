@@ -1,0 +1,89 @@
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const cors = require('cors');
+const express = require('express');
+const { pool, query } = require('./db');
+const authRoutes = require('./routes/auth');
+const cuartelesRoutes = require('./routes/cuarteles');
+const sistemasRoutes = require('./routes/sistemas');
+const { seed } = require('./seed');
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+app.use('/api/auth', authRoutes);
+app.use('/api/cuarteles', cuartelesRoutes);
+app.use('/api/sistemas', sistemasRoutes);
+
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Ruta no encontrada' });
+});
+
+app.use((req, res) => {
+  res.status(404).json({ error: 'Ruta no encontrada' });
+});
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  const status = Number.isInteger(error.status) ? error.status : 500;
+  const mensaje = status >= 500
+    ? 'Error interno del servidor'
+    : status === 413
+      ? 'La solicitud es demasiado grande'
+      : 'Solicitud inválida';
+  if (status >= 500) {
+    console.error(`Error HTTP ${status}: ${error.message}`);
+  }
+  res.status(status).json({ error: mensaje });
+});
+
+async function iniciarServidor() {
+  if (!process.env.DATABASE_URL) {
+    throw new Error('Falta configurar DATABASE_URL en backend/.env');
+  }
+  if (!process.env.JWT_SECRET) {
+    throw new Error('Falta configurar JWT_SECRET en backend/.env');
+  }
+
+  const schema = await fs.readFile(path.join(__dirname, 'schema.sql'), 'utf8');
+  await query(schema);
+  const inserted = await seed();
+  if (inserted) {
+    console.info('Esquema aplicado y datos iniciales cargados.');
+  } else {
+    console.info('Esquema aplicado; ya había usuarios y se omitió el seed.');
+  }
+
+  const port = Number(process.env.PORT || 3000);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('PORT debe ser un puerto válido entre 1 y 65535');
+  }
+
+  const server = app.listen(port, () => {
+    console.info(`Backend AgroAlerta escuchando en el puerto ${port}.`);
+  });
+
+  const cerrar = () => {
+    server.close(async () => {
+      await pool.end();
+    });
+  };
+  process.once('SIGINT', cerrar);
+  process.once('SIGTERM', cerrar);
+  return server;
+}
+
+if (require.main === module) {
+  iniciarServidor().catch(async (error) => {
+    console.error(`No se pudo iniciar el backend: ${error.message}`);
+    await pool.end();
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { app, iniciarServidor };
