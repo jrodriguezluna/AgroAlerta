@@ -43,6 +43,15 @@ function calcularEstadoSensor(sensor) {
   return cercaDelMinimo || cercaDelMaximo ? 'PRECAUCION' : 'NORMAL';
 }
 
+function estaFueraDeUmbral(sensor) {
+  const valor = aNumero(sensor.valor);
+  if (valor === null) return false;
+
+  const minimo = aNumero(sensor.umbral_min);
+  const maximo = aNumero(sensor.umbral_max);
+  return (minimo !== null && valor < minimo) || (maximo !== null && valor > maximo);
+}
+
 function estadoMasGrave(estados) {
   return estados.reduce((peor, estado) => (
     PRIORIDAD_ESTADO[estado] > PRIORIDAD_ESTADO[peor] ? estado : peor
@@ -94,6 +103,31 @@ function respuestaSensor(sensor, lecturas) {
   };
 }
 
+async function obtenerLecturasRecientes(sensorIds) {
+  const lecturasPorSensor = new Map(sensorIds.map((id) => [id, []]));
+  if (sensorIds.length === 0) return lecturasPorSensor;
+
+  const result = await query(
+    `SELECT sensor_id, valor, fecha, id
+     FROM (
+       SELECT sensor_id, valor, fecha, id,
+              ROW_NUMBER() OVER (
+                PARTITION BY sensor_id
+                ORDER BY fecha DESC, id DESC
+              ) AS posicion
+       FROM lecturas
+       WHERE sensor_id = ANY($1::int[])
+     ) ultimas
+     WHERE posicion <= 6
+     ORDER BY sensor_id, fecha ASC, id ASC`,
+    [sensorIds],
+  );
+  for (const lectura of result.rows) {
+    lecturasPorSensor.get(lectura.sensor_id).push(lectura);
+  }
+  return lecturasPorSensor;
+}
+
 function resumenSupervisor(sensores, estado, rol) {
   if (rol !== 'SUPERVISOR' || estado === 'NORMAL' || sensores.length === 0) {
     return null;
@@ -109,6 +143,20 @@ function resumenSupervisor(sensores, estado, rol) {
       : peor
   ));
   return formatearResumenSensor(sensorPrioritario);
+}
+
+async function obtenerSensorPorId(id) {
+  const result = await query(
+    `SELECT id, tipo, nombre, unidad, umbral_min, umbral_max, valor, estado_operativo
+     FROM sensores
+     WHERE id = $1`,
+    [id],
+  );
+  const sensor = result.rows[0];
+  if (!sensor) return null;
+
+  const lecturasPorSensor = await obtenerLecturasRecientes([sensor.id]);
+  return respuestaSensor(sensor, lecturasPorSensor.get(sensor.id));
 }
 
 async function obtenerCuarteles(rol) {
@@ -138,27 +186,7 @@ async function obtenerCuarteles(rol) {
 
   const sensores = sensoresResult.rows;
   const sensorIds = sensores.map((sensor) => sensor.id);
-  const lecturasPorSensor = new Map(sensorIds.map((id) => [id, []]));
-  if (sensorIds.length > 0) {
-    const lecturasResult = await query(
-      `SELECT sensor_id, valor, fecha, id
-       FROM (
-         SELECT sensor_id, valor, fecha, id,
-                ROW_NUMBER() OVER (
-                  PARTITION BY sensor_id
-                  ORDER BY fecha DESC, id DESC
-                ) AS posicion
-         FROM lecturas
-         WHERE sensor_id = ANY($1::int[])
-       ) ultimas
-       WHERE posicion <= 6
-       ORDER BY sensor_id, fecha ASC, id ASC`,
-      [sensorIds],
-    );
-    for (const lectura of lecturasResult.rows) {
-      lecturasPorSensor.get(lectura.sensor_id).push(lectura);
-    }
-  }
+  const lecturasPorSensor = await obtenerLecturasRecientes(sensorIds);
 
   const sensoresPorCuartel = new Map(cuartelIds.map((id) => [id, []]));
   for (const sensor of sensores) {
@@ -292,6 +320,8 @@ module.exports = {
   calcularEstadoSensor,
   calcularEstadoCuartel,
   calcularTendencia,
+  estaFueraDeUmbral,
+  obtenerSensorPorId,
   obtenerCuarteles,
   obtenerSistemas,
 };

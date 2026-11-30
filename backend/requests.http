@@ -1,0 +1,123 @@
+@baseUrl = http://localhost:3000/api
+@apiKey = dev-key
+
+### Registrar un usuario de prueba (cambia el correo para repetir)
+POST {{baseUrl}}/auth/registro
+Content-Type: application/json
+
+{
+  "nombre": "Usuario de prueba",
+  "email": "prueba@agroalerta.cl",
+  "password": "prueba123",
+  "telefono": "+56955555555",
+  "rol": "TECNICO"
+}
+
+### Login supervisor
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "supervisor@agroalerta.cl",
+  "password": "supervisor123"
+}
+
+> {%
+  client.global.set("tokenSupervisor", response.body.token);
+%}
+
+### Login técnico
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "tecnico@agroalerta.cl",
+  "password": "tecnico123"
+}
+
+> {%
+  client.global.set("tokenTecnico", response.body.token);
+%}
+
+### Login gerente
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "gerente@agroalerta.cl",
+  "password": "gerente123"
+}
+
+> {%
+  client.global.set("tokenGerente", response.body.token);
+%}
+
+### GET cuarteles
+GET {{baseUrl}}/cuarteles
+Authorization: Bearer {{tokenSupervisor}}
+
+### GET sistemas
+GET {{baseUrl}}/sistemas
+Authorization: Bearer {{tokenSupervisor}}
+
+### GET alertas
+GET {{baseUrl}}/alertas
+Authorization: Bearer {{tokenTecnico}}
+
+### GET resumen (solo gerente)
+GET {{baseUrl}}/resumen
+Authorization: Bearer {{tokenGerente}}
+
+### PATCH sensor (solo técnico; en una base recién sembrada, sensor 17 es C4 temperatura)
+PATCH {{baseUrl}}/sensores/17/estado
+Authorization: Bearer {{tokenTecnico}}
+Content-Type: application/json
+
+{
+  "estadoOperativo": "OK"
+}
+
+### PATCH actuador (solo supervisor; actuador 6 inicia en FALLA en una base recién sembrada, responde 409)
+PATCH {{baseUrl}}/actuadores/6/estado
+Authorization: Bearer {{tokenSupervisor}}
+Content-Type: application/json
+
+{
+  "estado": "ENCENDIDO"
+}
+
+### PATCH actuador como técnico (responde 403)
+PATCH {{baseUrl}}/actuadores/1/estado
+Authorization: Bearer {{tokenTecnico}}
+Content-Type: application/json
+
+{
+  "estado": "APAGADO"
+}
+
+### POST lectura de dispositivo (en una base recién sembrada, sensor 1 es C1 humedad de suelo; valor bajo dispara alerta)
+POST {{baseUrl}}/sensores/1/lecturas
+x-api-key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "valor": 30
+}
+
+### POST lectura en sensor no operativo (primero ejecutar PATCH y luego esta solicitud; responde 409)
+PATCH {{baseUrl}}/sensores/6/estado
+Authorization: Bearer {{tokenTecnico}}
+Content-Type: application/json
+
+{
+  "estadoOperativo": "MANTENCION"
+}
+
+###
+POST {{baseUrl}}/sensores/6/lecturas
+x-api-key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "valor": 34
+}

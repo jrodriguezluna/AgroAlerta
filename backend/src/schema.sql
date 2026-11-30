@@ -46,12 +46,16 @@ CREATE TABLE IF NOT EXISTS sensores (
     estado_operativo VARCHAR(20) NOT NULL DEFAULT 'OK'
         CHECK (estado_operativo IN ('OK', 'MANTENCION', 'ERROR')),
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CHECK (
         umbral_min IS NULL
         OR umbral_max IS NULL
         OR umbral_min <= umbral_max
     )
 );
+
+ALTER TABLE sensores
+    ADD COLUMN IF NOT EXISTS actualizado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
 
 CREATE TABLE IF NOT EXISTS lecturas (
     id BIGSERIAL PRIMARY KEY,

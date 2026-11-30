@@ -3,8 +3,12 @@ const path = require('node:path');
 const cors = require('cors');
 const express = require('express');
 const { pool, query } = require('./db');
+const actuadoresRoutes = require('./routes/actuadores');
+const alertasRoutes = require('./routes/alertas');
 const authRoutes = require('./routes/auth');
 const cuartelesRoutes = require('./routes/cuarteles');
+const resumenRoutes = require('./routes/resumen');
+const sensoresRoutes = require('./routes/sensores');
 const sistemasRoutes = require('./routes/sistemas');
 const { seed } = require('./seed');
 
@@ -14,7 +18,11 @@ app.use(cors());
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);
+app.use('/api/actuadores', actuadoresRoutes);
+app.use('/api/alertas', alertasRoutes);
 app.use('/api/cuarteles', cuartelesRoutes);
+app.use('/api/resumen', resumenRoutes);
+app.use('/api/sensores', sensoresRoutes);
 app.use('/api/sistemas', sistemasRoutes);
 
 app.use('/api', (req, res) => {
