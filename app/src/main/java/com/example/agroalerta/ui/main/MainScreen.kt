@@ -49,6 +49,8 @@ import com.example.agroalerta.ui.navigation.puedeAcceder
 import com.example.agroalerta.ui.navigation.rutaInicial
 import com.example.agroalerta.ui.navigation.tabsPara
 import com.example.agroalerta.ui.resumen.ResumenScreen
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 
 /** Rutas internas de la zona con barra de navegación inferior. */
 object RutasMain {
@@ -104,6 +106,13 @@ fun MainScreen(
     val estadoCuarteles by vm.cuarteles.collectAsState()
     val estadoSistemas by vm.sistemas.collectAsState()
     val estadoResumen by vm.resumen.collectAsState()
+    val enCurso by vm.enCurso.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Cada mensaje del ViewModel ("Actuador actualizado", errores...) se muestra una vez.
+    LaunchedEffect(Unit) {
+        vm.mensajes.collect { snackbarHostState.showSnackbar(it) }
+    }
     val alertas = estadoAlertas.datos.orEmpty()
     val cuarteles = estadoCuarteles.datos.orEmpty()
     val sistemas = estadoSistemas.datos.orEmpty()
@@ -130,6 +139,7 @@ fun MainScreen(
 
     Scaffold(
         containerColor = FondoApp,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             // El perfil se abre desde la barra superior y no muestra la barra inferior.
             if (rutaActual != RutasMain.PERFIL) {
@@ -191,6 +201,8 @@ fun MainScreen(
                         alertas = alertas.filter { it.cuartelId == id && it.estado != EstadoGestion.RESUELTA },
                         rol = rol,
                         desactualizado = desactualizado,
+                        actuadoresEnCurso = enCurso,
+                        onCambiarActuador = vm::cambiarEstadoActuador,
                         onAtras = { nav.popBackStack() },
                         onAbrirAlerta = { nav.navigate(RutasMain.alerta(it)) }
                     )

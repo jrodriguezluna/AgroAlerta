@@ -57,6 +57,14 @@ import com.example.agroalerta.ui.components.tituloResumen
 import com.example.agroalerta.ui.components.visual
 import com.example.agroalerta.ui.theme.ColoresAgro
 import com.example.agroalerta.ui.theme.ColoresEstado
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 @Composable
 fun CuartelDetalleScreen(
@@ -64,6 +72,8 @@ fun CuartelDetalleScreen(
     alertas: List<Alerta>,
     rol: Rol,
     desactualizado: Boolean,
+    actuadoresEnCurso: Set<String>,
+    onCambiarActuador: (Int, EstadoEquipo) -> Unit,
     onAtras: () -> Unit,
     onAbrirAlerta: (Int) -> Unit
 ) {
@@ -121,7 +131,14 @@ fun CuartelDetalleScreen(
                     detalle = "${cuartel.actuadores.size} monitoreados"
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    cuartel.actuadores.forEach { FilaActuador(it, rol) }
+                    cuartel.actuadores.forEach {
+                        FilaActuador(
+                            actuador = it,
+                            rol = rol,
+                            enCurso = "actuador-${it.id}" in actuadoresEnCurso,
+                            onCambiar = onCambiarActuador
+                        )
+                    }
                 }
             }
 
@@ -163,8 +180,20 @@ fun CuartelDetalleScreen(
 }
 
 @Composable
-private fun FilaActuador(actuador: Actuador, rol: Rol) {
+private fun FilaActuador(
+    actuador: Actuador,
+    rol: Rol,
+    enCurso: Boolean,
+    onCambiar: (Int, EstadoEquipo) -> Unit
+) {
     val (colores, icono) = aparienciaActuador(actuador)
+    var confirmando by remember { mutableStateOf(false) }
+
+    val encendido = actuador.estado == EstadoEquipo.ENCENDIDO
+    // Solo se puede operar un equipo que está encendido o apagado. En falla, mantención o sin respuesta, no.
+    val sePuedeOperar = actuador.estado == EstadoEquipo.ENCENDIDO || actuador.estado == EstadoEquipo.APAGADO
+    val nuevoEstado = if (encendido) EstadoEquipo.APAGADO else EstadoEquipo.ENCENDIDO
+
     AgroCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
         Row(
             modifier = Modifier.padding(11.dp),
@@ -186,7 +215,33 @@ private fun FilaActuador(actuador: Actuador, rol: Rol) {
                 rol = rol,
                 etiqueta = if (rol == Rol.SUPERVISOR) actuador.estado.etiqueta else null
             )
+            if (rol == Rol.SUPERVISOR) {
+                if (enCurso) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                } else {
+                    Switch(
+                        checked = encendido,
+                        onCheckedChange = { confirmando = true },
+                        enabled = sePuedeOperar
+                    )
+                }
+            }
         }
+    }
+
+    if (confirmando) {
+        AlertDialog(
+            onDismissRequest = { confirmando = false },
+            title = { Text(if (encendido) "¿Apagar equipo?" else "¿Encender equipo?") },
+            text = { Text(actuador.nombre) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmando = false
+                    onCambiar(actuador.id, nuevoEstado)
+                }) { Text("Confirmar") }
+            },
+            dismissButton = { TextButton(onClick = { confirmando = false }) { Text("Cancelar") } }
+        )
     }
 }
 
