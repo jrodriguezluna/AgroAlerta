@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.agroalerta.data.local.Rol
+import com.example.agroalerta.data.local.etiqueta
 import com.example.agroalerta.ui.components.AgroCard
 import com.example.agroalerta.ui.components.AgroTopBar
 import com.example.agroalerta.ui.components.BotonPeligro
@@ -73,7 +73,7 @@ fun PerfilScreen(
             ) {
                 Icon(Icons.Rounded.Badge, null, tint = Color(0xFF23692E), modifier = Modifier.size(16.dp))
                 Text(
-                    if (rol == Rol.SUPERVISOR) "Supervisor" else "Técnico",
+                    rol.etiqueta,
                     color = Color(0xFF23692E),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold

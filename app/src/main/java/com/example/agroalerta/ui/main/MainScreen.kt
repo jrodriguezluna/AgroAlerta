@@ -56,6 +56,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import com.example.agroalerta.ui.components.PantallaSinDatos
 import com.example.agroalerta.ui.notificaciones.NotificadorAlertas
 
 /** Rutas internas de la zona con barra de navegación inferior. */
@@ -138,7 +139,7 @@ fun MainScreen(
     val sistemas = estadoSistemas.datos.orEmpty()
     // Hay error pero aún tenemos datos viejos: se muestra el banner "últimas lecturas".
     val desactualizado = estadoCuarteles.error != null && estadoCuarteles.datos != null
-
+    val actualizadoEn = estadoCuarteles.actualizadoEn
     val alertasActivas = alertas.count { it.estado != EstadoGestion.RESUELTA }
     val iniciales = remember(nombre) { iniciales(nombre) }
 
@@ -172,29 +173,51 @@ fun MainScreen(
             startDestination = rutaInicial(rol),
             modifier = Modifier.padding(padding)
         ) {
+
             composable(RutasMain.HOME) {
-                HomeScreen(
-                    rol = rol,
-                    iniciales = iniciales,
-                    cuarteles = cuarteles,
-                    sistemas = sistemas,
-                    alertasActivas = alertasActivas,
-                    desactualizado = desactualizado,
-                    onPerfil = { nav.navigate(RutasMain.PERFIL) },
-                    onIrAlertas = { irATab(RutasMain.ALERTAS) },
-                    onAbrirCuartel = { nav.navigate(RutasMain.cuartel(it)) }
-                )
+                if (estadoCuarteles.datos == null) {
+                    PantallaSinDatos(
+                        titulo = "Inicio", rol = rol, iniciales = iniciales,
+                        onPerfil = { nav.navigate(RutasMain.PERFIL) },
+                        cargando = estadoCuarteles.cargando, error = estadoCuarteles.error,
+                        onReintentar = vm::cargarTodo
+                    )
+                } else {
+                    HomeScreen(
+                        rol = rol,
+                        iniciales = iniciales,
+                        cuarteles = cuarteles,
+                        sistemas = sistemas,
+                        alertasActivas = alertasActivas,
+                        actualizadoEn = actualizadoEn,
+                        desactualizado = desactualizado,
+                        onPerfil = { nav.navigate(RutasMain.PERFIL) },
+                        onIrAlertas = { irATab(RutasMain.ALERTAS) },
+                        onAbrirCuartel = { nav.navigate(RutasMain.cuartel(it)) }
+                    )
+                }
             }
 
             composable(RutasMain.CUARTELES) {
-                CuartelesScreen(
-                    rol = rol,
-                    iniciales = iniciales,
-                    cuarteles = cuarteles,
-                    desactualizado = desactualizado,
-                    onPerfil = { nav.navigate(RutasMain.PERFIL) },
-                    onAbrirCuartel = { nav.navigate(RutasMain.cuartel(it)) }
-                )
+                if (estadoCuarteles.datos == null) {
+                    PantallaSinDatos(
+                        titulo = "Cuarteles", rol = rol, iniciales = iniciales,
+                        onPerfil = { nav.navigate(RutasMain.PERFIL) },
+                        cargando = estadoCuarteles.cargando, error = estadoCuarteles.error,
+                        onReintentar = vm::cargarTodo
+                    )
+                } else {
+                    CuartelesScreen(
+                        rol = rol,
+                        iniciales = iniciales,
+                        cuarteles = cuarteles,
+                        actualizadoEn = actualizadoEn,
+                        desactualizado = desactualizado,
+                        onPerfil = { nav.navigate(RutasMain.PERFIL) },
+                        onAbrirCuartel = { nav.navigate(RutasMain.cuartel(it)) }
+                    )
+                }
+
             }
 
             composable(RutasMain.RESUMEN) {
@@ -219,6 +242,7 @@ fun MainScreen(
                         alertas = alertas.filter { it.cuartelId == id && it.estado != EstadoGestion.RESUELTA },
                         rol = rol,
                         desactualizado = desactualizado,
+                        actualizadoEn = actualizadoEn,
                         enCurso = enCurso,
                         onCambiarActuador = vm::cambiarEstadoActuador,
                         onCambiarSensor = vm::cambiarEstadoSensor,
@@ -229,14 +253,23 @@ fun MainScreen(
             }
 
             composable(RutasMain.ALERTAS) {
-                AlertasScreen(
-                    rol = rol,
-                    iniciales = iniciales,
-                    alertas = alertas,
-                    desactualizado = desactualizado,
-                    onPerfil = { nav.navigate(RutasMain.PERFIL) },
-                    onAbrirAlerta = { nav.navigate(RutasMain.alerta(it)) }
-                )
+                if (estadoCuarteles.datos == null) {
+                    PantallaSinDatos(
+                        titulo = "Alertas", rol = rol, iniciales = iniciales,
+                        onPerfil = { nav.navigate(RutasMain.PERFIL) },
+                        cargando = estadoCuarteles.cargando, error = estadoCuarteles.error,
+                        onReintentar = vm::cargarTodo
+                    )
+                } else {
+                    AlertasScreen(
+                        rol = rol,
+                        iniciales = iniciales,
+                        alertas = alertas,
+                        desactualizado = desactualizado,
+                        onPerfil = { nav.navigate(RutasMain.PERFIL) },
+                        onAbrirAlerta = { nav.navigate(RutasMain.alerta(it)) }
+                    )
+                }
             }
 
             composable(

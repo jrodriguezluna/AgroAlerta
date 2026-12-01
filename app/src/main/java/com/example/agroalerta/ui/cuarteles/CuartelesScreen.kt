@@ -39,12 +39,13 @@ fun CuartelesScreen(
     iniciales: String,
     cuarteles: List<Cuartel>,
     desactualizado: Boolean,
+    actualizadoEn: String?,
     onPerfil: () -> Unit,
     onAbrirCuartel: (Int) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         AgroTopBar(titulo = "Cuarteles", rol = rol, iniciales = iniciales, onPerfil = onPerfil)
-        if (desactualizado) StaleBanner(compacto = true)
+        if (desactualizado) StaleBanner(compacto = true, hace = "Última actualización: ${actualizadoEn ?: "—"}")
 
         Column(
             modifier = Modifier

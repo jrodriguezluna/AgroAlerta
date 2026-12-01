@@ -65,6 +65,7 @@ fun HomeScreen(
     sistemas: List<Sistema>,
     alertasActivas: Int,
     desactualizado: Boolean,
+    actualizadoEn: String?,
     onPerfil: () -> Unit,
     onIrAlertas: () -> Unit,
     onAbrirCuartel: (Int) -> Unit,
@@ -76,7 +77,7 @@ fun HomeScreen(
             iniciales = iniciales,
             onPerfil = onPerfil
         )
-        if (desactualizado) StaleBanner()
+        if (desactualizado) StaleBanner(hace = "Última actualización: ${actualizadoEn ?: "—"}")
 
         Column(
             modifier = Modifier
@@ -115,7 +116,7 @@ fun HomeScreen(
                 ) {
                     Icon(Icons.Rounded.Sync, null, tint = Color(0xFF6D766D), modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text("Última actualización: hace 2 min", fontSize = 12.sp, color = Color(0xFF6D766D))
+                    Text("Última actualización: ${actualizadoEn ?: "—"}", fontSize = 12.sp, color = Color(0xFF6D766D))
                 }
             } else {
                 Spacer(Modifier.height(8.dp))

@@ -72,6 +72,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.ui.draw.alpha
 import com.example.agroalerta.data.model.EstadoOperativo
 import com.example.agroalerta.ui.components.Etiqueta
+import com.example.agroalerta.ui.components.StaleBanner
 
 @Composable
 fun CuartelDetalleScreen(
@@ -79,6 +80,7 @@ fun CuartelDetalleScreen(
     alertas: List<Alerta>,
     rol: Rol,
     desactualizado: Boolean,
+    actualizadoEn: String?,
     enCurso: Set<String>,
     onCambiarActuador: (Int, EstadoEquipo) -> Unit,
     onCambiarSensor: (Int, EstadoOperativo) -> Unit,
@@ -89,7 +91,7 @@ fun CuartelDetalleScreen(
 
     Column(Modifier.fillMaxSize()) {
         AgroTopBar(titulo = cuartel.nombre, rol = rol, onAtras = onAtras)
-
+        if (desactualizado) StaleBanner(compacto = true, hace = "Última actualización: ${actualizadoEn ?: "—"}")
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -128,7 +130,7 @@ fun CuartelDetalleScreen(
                 }
             }
 
-            EncabezadoSeccion("Sensores", detalle = if (desactualizado) "Hace 25 min" else "Hace 2 min")
+            EncabezadoSeccion("Sensores", detalle = actualizadoEn?.let { "Actualizado a las $it" })
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 cuartel.sensores.forEach {
                     FilaSensor(
