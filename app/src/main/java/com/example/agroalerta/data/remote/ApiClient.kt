@@ -29,7 +29,7 @@ class AuthInterceptor : Interceptor {
 }
 
 object ApiClient {
-    private const val BASE_URL = "http://192.168.1.255:3000/api/"
+    private const val BASE_URL = "http://192.168.1.140:3000/api/"
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BASIC

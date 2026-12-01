@@ -7,7 +7,7 @@ import com.example.agroalerta.data.remote.ApiClient
  * USAR_API = true -> servidor real
  */
 object Repositorios {
-    const val USAR_API = false
+    const val USAR_API = true
 
     val monitoreo: MonitoreoRepository by lazy {
         if (USAR_API) MonitoreoRepositoryRemoto(ApiClient.api) else MonitoreoRepositoryFalso()
