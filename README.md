@@ -5,7 +5,7 @@ App Android para el ramo Desarrollo de Aplicaciones Móviles. Permite ver el est
 ## Pantallas
 
 - **Login**: inicio de sesión con correo y contraseña.
-- **Registro**: crea una cuenta nueva. Siempre se crea con rol Técnico.
+- **Registro**: crea una cuenta nueva indicando nombre, correo, teléfono y rol.
 - **Principal**: tiene una barra inferior con cuatro secciones:
   - Inicio: estado general del predio y sus sistemas.
   - Cuarteles: lista de cuarteles y detalle con sensores.
@@ -20,19 +20,9 @@ La información que se muestra cambia según el rol (Técnico o Supervisor). Sol
 - Kotlin
 - Jetpack Compose y Material 3 (Scaffold, TopAppBar, NavigationBar)
 - Navigation Compose
-- Room sobre SQLite para guardar los usuarios
+- Retrofit para comunicarse con el backend
+- DataStore Preferences para guardar la sesión
 - ViewModel y StateFlow (MVVM)
-- Contraseñas guardadas con hash SHA-256
-
-## Cuenta por defecto
-
-Se crea automáticamente la primera vez que se abre la app.
-
-| Rol | Correo | Contraseña |
-|---|---|---|
-| Supervisor | supervisor@agroalerta.cl | supervisor123 |
-
-Para entrar como Técnico, registrar una cuenta nueva desde la pantalla de registro.
 
 ## Cómo ejecutarlo
 
@@ -40,13 +30,19 @@ Para entrar como Técnico, registrar una cuenta nueva desde la pantalla de regis
 2. Abrirlo en Android Studio y esperar el Gradle Sync.
 3. Ejecutarlo en un emulador o celular con Android 7.0 (API 24) o superior.
 
-## Backend
+## Backend y PostgreSQL/RDS
 
-Requiere Node.js 20 o superior y PostgreSQL (AWS RDS):
+Requiere Node.js 20 o superior y una instancia PostgreSQL accesible (por ejemplo, AWS RDS). Antes de iniciar la API:
 
-1. Entrar a `backend/` e instalar dependencias con `npm install`.
-2. Copiar `.env.example` como `.env` y configurar `DATABASE_URL`, `JWT_SECRET` y `API_KEY_DISPOSITIVOS`.
-3. Ejecutar `npm run dev`. Al iniciar, se aplica el esquema y se insertan los datos de prueba si `usuarios` está vacía.
+1. Crea una base de datos PostgreSQL en RDS. En el grupo de seguridad permite el puerto `5432` solo desde la IP/red que ejecutará el backend; no la expongas a todo Internet.
+2. Desde `backend/`, instala dependencias con `npm install`.
+3. Copia `.env.example` a `.env` y configura `DATABASE_URL` con el endpoint, usuario, contraseña y nombre de la base ya creada. Completa también `JWT_SECRET` y `API_KEY_DISPOSITIVOS`. No compartas ni subas `.env` al repositorio.
+   ```text
+   DATABASE_URL=postgres://USUARIO:CONTRASENA@ENDPOINT_RDS:5432/NOMBRE_BASE
+   ```
+4. Ejecuta `npm run dev` para desarrollo o `npm start` para iniciar la API. Al arrancar, se aplica `src/schema.sql` y se ejecuta el seed si la tabla `usuarios` está vacía.
+
+La aplicación apunta a `http://10.0.2.2:3000/api` para conectarse al backend local desde un emulador Android. La API debe estar ejecutándose en el computador anfitrión.
 
 El seed crea estas cuentas de prueba:
 

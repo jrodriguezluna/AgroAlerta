@@ -5,6 +5,6 @@
         <domain includeSubdomains="false">10.0.2.2</domain>
     </domain-config>
     <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">192.168.1.140</domain>
+        <domain includeSubdomains="false">192.168.100.10</domain>
     </domain-config>
 </network-security-config>

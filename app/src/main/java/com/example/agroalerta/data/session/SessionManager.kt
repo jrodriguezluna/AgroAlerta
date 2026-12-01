@@ -84,6 +84,10 @@ object SessionManager {
 
     fun tokenActual(): String? = cachedToken
 
+    fun limpiarMotivoCierre() {
+        _motivoCierre.value = null
+    }
+
     suspend fun guardar(token: String?, usuario: Usuario) {
         val store = requireDataStore()
         store.edit { preferences ->
