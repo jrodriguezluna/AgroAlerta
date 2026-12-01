@@ -21,6 +21,12 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.agroalerta.data.model.EstadoGestion
+import com.example.agroalerta.data.model.Severidad
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 
 /** Estado de una carga de datos (si es que ya hay)*/
 data class Cargable<T>(
@@ -54,8 +60,33 @@ class MonitoreoViewModel(
     private val _mensajes = MutableSharedFlow<String>()
     val mensajes: SharedFlow<String> = _mensajes.asSharedFlow()
 
+    /** Ids de alertas que ya avisamos, para no notificar dos veces la misma. */
+    private val yaNotificadas = mutableSetOf<Int>()
+
+    /** Alertas críticas nuevas que la pantalla debe mostrar como notificación. */
+    private val _alertasParaNotificar = Channel<Alerta>(Channel.BUFFERED)
+    val alertasParaNotificar: Flow<Alerta> = _alertasParaNotificar.receiveAsFlow()
+
     init {
         cargarTodo()
+
+        // Cada vez que cambia la lista de alertas, buscamos críticas nuevas que no hayamos avisado.
+        viewModelScope.launch {
+            _alertas.collect { estado ->
+                estado.datos.orEmpty()
+                    .filter { it.severidad == Severidad.CRITICA && it.estado == EstadoGestion.NUEVA }
+                    .filter { yaNotificadas.add(it.id) } // add devuelve true solo si era nueva
+                    .forEach { _alertasParaNotificar.send(it) }
+            }
+        }
+
+        // Sondeo: se vuelve a pedir todo cada 20 segundos mientras la app esté abierta.
+        viewModelScope.launch {
+            while (true) {
+                delay(20_000)
+                cargarTodo()
+            }
+        }
     }
 
     fun cargarTodo() {

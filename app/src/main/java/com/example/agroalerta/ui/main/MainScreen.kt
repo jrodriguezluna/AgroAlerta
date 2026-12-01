@@ -51,6 +51,12 @@ import com.example.agroalerta.ui.theme.FondoNav
 import com.example.agroalerta.ui.theme.RojoCritico
 import com.example.agroalerta.ui.theme.VerdeContenedor
 import com.example.agroalerta.ui.theme.VerdeTexto
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import com.example.agroalerta.ui.notificaciones.NotificadorAlertas
 
 /** Rutas internas de la zona con barra de navegación inferior. */
 object RutasMain {
@@ -112,6 +118,20 @@ fun MainScreen(
     // Cada mensaje del ViewModel ("Actuador actualizado", errores...) se muestra una vez.
     LaunchedEffect(Unit) {
         vm.mensajes.collect { snackbarHostState.showSnackbar(it) }
+    }
+    val contexto = LocalContext.current
+
+    // Android 13+ exige pedir el permiso de notificaciones en tiempo de ejecución.
+    val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33) pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    // Cuando el ViewModel avisa de una alerta crítica nueva, se muestra la notificación.
+    LaunchedEffect(rol) {
+        vm.alertasParaNotificar.collect { alerta ->
+            NotificadorAlertas.mostrar(contexto, alerta, rol)
+        }
     }
     val alertas = estadoAlertas.datos.orEmpty()
     val cuarteles = estadoCuarteles.datos.orEmpty()
