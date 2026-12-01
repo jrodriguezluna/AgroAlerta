@@ -80,10 +80,10 @@ class MonitoreoViewModel(
             }
         }
 
-        // Sondeo: se vuelve a pedir todo cada 20 segundos mientras la app esté abierta.
+        // Sondeo: se vuelve a pedir todo cada 10 segundos mientras la app esté abierta.
         viewModelScope.launch {
             while (true) {
-                delay(20_000)
+                delay(10_000)
                 cargarTodo()
             }
         }

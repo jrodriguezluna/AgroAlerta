@@ -319,7 +319,15 @@ private fun FilaSensor(
             Column(Modifier.weight(1f)) {
                 Text(sensor.nombre, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 if (supervisor) {
-                    Text("Umbral: ${sensor.umbral}", fontSize = 11.sp, color = Color(0xFF737D73))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Umbral",
+                            fontSize = 11.sp,
+                            color = ColoresAgro.normal.texto,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(": ${sensor.umbral}", fontSize = 11.sp, color = Color(0xFF737D73))
+                    }
                 }
             }
 

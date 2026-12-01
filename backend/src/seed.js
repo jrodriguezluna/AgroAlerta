@@ -55,7 +55,7 @@ const cuarteles = [
       { key: 'c2_caudal', tipo: 'CAUDAL', nombre: 'Caudal', unidad: 'L/min', min: 10, max: null, historial: [15, 15, 16, 15, 15, 15] },
     ],
     actuadores: [
-      { nombre: 'Electroválvula principal', tipo: 'ELECTROVALVULA', estado: 'MANTENCION' },
+      { nombre: 'Electroválvula principal', tipo: 'ELECTROVALVULA', estado: 'APAGADO' },
       { nombre: 'Bomba de riego', tipo: 'BOMBA', estado: 'APAGADO' },
     ],
   },
@@ -71,10 +71,10 @@ const cuarteles = [
       { key: 'c3_caudal', tipo: 'CAUDAL', nombre: 'Caudal', unidad: 'L/min', min: 10, max: null, historial: [18, 17, 16, 15, 14, 14] },
     ],
     actuadores: [
-      { nombre: 'Electroválvula principal', tipo: 'ELECTROVALVULA', estado: 'FALLA' },
+      { nombre: 'Electroválvula principal', tipo: 'ELECTROVALVULA', estado: 'APAGADO' },
       { nombre: 'Válvula auxiliar', tipo: 'ELECTROVALVULA', estado: 'ENCENDIDO' },
       { nombre: 'Bomba de riego', tipo: 'BOMBA', estado: 'ENCENDIDO' },
-      { nombre: 'Torre anti-heladas', tipo: 'TORRE_ANTIHELO', estado: 'SIN_RESPUESTA' },
+      { nombre: 'Torre anti-heladas', tipo: 'TORRE_ANTIHELO', estado: 'APAGADO' },
     ],
   },
   {
@@ -91,7 +91,7 @@ const cuarteles = [
     actuadores: [
       { nombre: 'Electroválvula principal', tipo: 'ELECTROVALVULA', estado: 'ENCENDIDO' },
       { nombre: 'Bomba de riego', tipo: 'BOMBA', estado: 'ENCENDIDO' },
-      { nombre: 'Torre anti-heladas', tipo: 'TORRE_ANTIHELO', estado: 'MANTENCION' },
+      { nombre: 'Torre anti-heladas', tipo: 'TORRE_ANTIHELO', estado: 'APAGADO' },
     ],
   },
 ];

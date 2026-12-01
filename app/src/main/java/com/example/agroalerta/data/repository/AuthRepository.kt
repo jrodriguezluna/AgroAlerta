@@ -65,7 +65,6 @@ class AuthRepository(
 
     private fun mensajeHttp(error: HttpException): String {
         if (error.code() == 401) return "Correo o contraseña incorrectos"
-        if (error.code() == 409) return "Ese correo ya está registrado"
 
         val json = try {
             error.response()?.errorBody()?.string()

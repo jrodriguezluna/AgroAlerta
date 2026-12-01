@@ -11,6 +11,8 @@ const resumenRoutes = require('./routes/resumen');
 const sensoresRoutes = require('./routes/sensores');
 const sistemasRoutes = require('./routes/sistemas');
 const { seed } = require('./seed');
+const { aplicarIndiceTelefonoUnico } = require('./migrations');
+const { iniciarSimulacionDemo } = require('./services/simulacionDemo');
 
 const app = express();
 
@@ -60,6 +62,7 @@ async function iniciarServidor() {
 
   const schema = await fs.readFile(path.join(__dirname, 'schema.sql'), 'utf8');
   await query(schema);
+  await aplicarIndiceTelefonoUnico();
   const inserted = await seed();
   if (inserted) {
     console.info('Esquema aplicado y datos iniciales cargados.');
@@ -72,12 +75,16 @@ async function iniciarServidor() {
     throw new Error('PORT debe ser un puerto válido entre 1 y 65535');
   }
 
+  const detenerSimulacion = process.env.DEMO_MODE === 'true'
+    ? await iniciarSimulacionDemo()
+    : null;
   const server = app.listen(port, () => {
     console.info(`Backend AgroAlerta escuchando en el puerto ${port}.`);
   });
 
   const cerrar = () => {
     server.close(async () => {
+      detenerSimulacion?.();
       await pool.end();
     });
   };

@@ -42,6 +42,10 @@ Requiere Node.js 20 o superior y una instancia PostgreSQL accesible (por ejemplo
    ```
 4. Ejecuta `npm run dev` para desarrollo o `npm start` para iniciar la API. Al arrancar, se aplica `src/schema.sql` y se ejecuta el seed si la tabla `usuarios` está vacía.
 
+Para una demostración con datos vivos, deja `DEMO_MODE=true` en `backend/.env`. El backend actualiza cada 10 segundos el nivel del estanque (30–90 %, pasos de 5) y agrega lecturas pequeñas de sensores operativos a PostgreSQL; la app consulta cada 10 segundos y las mostrará en su siguiente actualización. En ese modo, los actuadores heredados en falla, mantención o sin respuesta se convierten a apagados al iniciar, para que queden accionables por el Supervisor. Desactiva `DEMO_MODE` si el backend debe recibir exclusivamente lecturas reales. Los dispositivos también pueden enviar lecturas con `POST /api/sensores/:id/lecturas`.
+
+El backend crea un índice único para teléfonos normalizados (con o sin `+`). Si ya existen teléfonos duplicados, el arranque se detendrá y habrá que resolver esos registros antes de activar la restricción.
+
 La aplicación apunta a `http://10.0.2.2:3000/api` para conectarse al backend local desde un emulador Android. La API debe estar ejecutándose en el computador anfitrión.
 
 El seed crea estas cuentas de prueba:

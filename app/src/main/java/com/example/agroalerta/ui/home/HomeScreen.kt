@@ -22,7 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Warning
@@ -50,10 +52,12 @@ import com.example.agroalerta.data.model.TipoSistema
 import com.example.agroalerta.ui.components.AgroCard
 import com.example.agroalerta.ui.components.AgroTopBar
 import com.example.agroalerta.ui.components.EncabezadoSeccion
+import com.example.agroalerta.ui.components.Etiqueta
 import com.example.agroalerta.ui.components.StaleBanner
 import com.example.agroalerta.ui.components.StatusChip
 import com.example.agroalerta.ui.components.icono
 import com.example.agroalerta.ui.components.visual
+import com.example.agroalerta.ui.theme.ColoresAgro
 import com.example.agroalerta.ui.theme.RojoCritico
 import com.example.agroalerta.ui.theme.VerdePrimario
 
@@ -347,7 +351,17 @@ private fun TarjetaSistema(sistema: Sistema, rol: Rol, modifier: Modifier = Modi
                 } else {
                     Spacer(Modifier.height(4.dp))
                 }
-                StatusChip(sistema.estado, rol)
+                if (rol == Rol.TECNICO && sistema.tipo == TipoSistema.ANTIHELADAS) {
+                    val (texto, colores, icono) = when (sistema.estado) {
+                        EstadoSensor.NORMAL -> Triple("Normal", ColoresAgro.normal, Icons.Rounded.CheckCircle)
+                        EstadoSensor.PRECAUCION -> Triple("Parcial", ColoresAgro.precaucion, Icons.Rounded.Warning)
+                        EstadoSensor.CRITICO -> Triple("Revisar", ColoresAgro.critico, Icons.Rounded.Block)
+                        EstadoSensor.SIN_DATOS -> Triple("Sin datos", ColoresAgro.sinDatos, Icons.Rounded.CloudOff)
+                    }
+                    Etiqueta(texto, colores, icono = icono)
+                } else {
+                    StatusChip(sistema.estado, rol)
+                }
             }
         }
     }

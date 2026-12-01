@@ -70,6 +70,9 @@ router.post('/registro', async (req, res, next) => {
     const token = crearToken(usuario);
     return res.status(201).json({ token, usuario });
   } catch (error) {
+    if (error.code === '23505' && error.constraint === 'idx_usuarios_telefono_normalizado') {
+      return res.status(409).json({ error: 'Ese teléfono ya está registrado' });
+    }
     return next(error);
   }
 });

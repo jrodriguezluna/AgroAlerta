@@ -19,6 +19,9 @@ function porcentajeDeDesviacion(valor, limite) {
 
 function calcularEstadoSensor(sensor) {
   const valor = aNumero(sensor.valor);
+  if (sensor.estado_operativo === 'ERROR') {
+    return 'CRITICO';
+  }
   if (valor === null || sensor.estado_operativo !== 'OK') {
     return 'SIN_DATOS';
   }
@@ -226,14 +229,40 @@ function estadoDeSistemaSensores(sensores) {
   return estados.length === 0 ? 'SIN_DATOS' : estadoMasGrave(estados);
 }
 
+function calcularEstadoAntiheladas(estados) {
+  if (estados.length === 0 || estados.every((estado) => estado === 'SIN_RESPUESTA')) {
+    return 'SIN_DATOS';
+  }
+  if (estados.includes('FALLA')) {
+    return 'CRITICO';
+  }
+  return estados.every((estado) => estado === 'ENCENDIDO') ? 'NORMAL' : 'PRECAUCION';
+}
+
+function calcularEstadoRiego(estadosActuadores) {
+  if (estadosActuadores.length === 0) {
+    return 'SIN_DATOS';
+  }
+  if (estadosActuadores.includes('FALLA')) {
+    return 'CRITICO';
+  }
+  if (estadosActuadores.includes('MANTENCION') || estadosActuadores.includes('SIN_RESPUESTA')) {
+    return 'PRECAUCION';
+  }
+  return 'NORMAL';
+}
+
 async function obtenerSistemas() {
   const [cuarteles, riegoResult, antiheladasResult, predioResult, temperaturasResult] =
     await Promise.all([
       obtenerCuarteles('TECNICO'),
       query(
-        `SELECT COUNT(DISTINCT cuartel_id) FILTER (WHERE estado = 'ENCENDIDO') AS activos
+        `SELECT
+           COUNT(DISTINCT cuartel_id)
+             FILTER (WHERE tipo = 'ELECTROVALVULA' AND estado = 'ENCENDIDO') AS activos,
+           ARRAY_AGG(estado) AS estados
          FROM actuadores
-         WHERE tipo = 'ELECTROVALVULA'`,
+         WHERE tipo IN ('ELECTROVALVULA', 'BOMBA')`,
       ),
       query(
         `SELECT estado
@@ -253,20 +282,11 @@ async function obtenerSistemas() {
 
   const totalCuarteles = cuarteles.length;
   const cuartelesConRiego = Number(riegoResult.rows[0]?.activos || 0);
-  const estadoRiego = totalCuarteles === 0
-    ? 'SIN_DATOS'
-    : estadoMasGrave(cuarteles.map((cuartel) => cuartel.estado));
+  const estadoRiego = calcularEstadoRiego(riegoResult.rows[0]?.estados || []);
 
   const estadosAntiheladas = antiheladasResult.rows.map(({ estado }) => estado);
   const torresActivas = estadosAntiheladas.filter((estado) => estado === 'ENCENDIDO').length;
-  let estadoAntiheladas = 'NORMAL';
-  if (estadosAntiheladas.length === 0 || estadosAntiheladas.every((estado) => estado === 'SIN_RESPUESTA')) {
-    estadoAntiheladas = 'SIN_DATOS';
-  } else if (estadosAntiheladas.includes('FALLA')) {
-    estadoAntiheladas = 'CRITICO';
-  } else if (estadosAntiheladas.includes('MANTENCION')) {
-    estadoAntiheladas = 'PRECAUCION';
-  }
+  const estadoAntiheladas = calcularEstadoAntiheladas(estadosAntiheladas);
 
   const estanquePct = aNumero(predioResult.rows[0]?.estanque_pct);
   const temperaturas = temperaturasResult.rows;
@@ -283,7 +303,7 @@ async function obtenerSistemas() {
       tipo: 'RIEGO',
       nombre: 'Riego',
       valor: `${cuartelesConRiego}/${totalCuarteles}`,
-      unidad: 'válvulas',
+      unidad: 'cuarteles',
       estado: estadoRiego,
     },
     {
@@ -308,7 +328,7 @@ async function obtenerSistemas() {
     },
     {
       tipo: 'CLIMA',
-      nombre: 'Clima',
+      nombre: 'Temperatura promedio',
       valor: formatearValor(promedioTemperatura),
       unidad: '°C',
       estado: estadoDeSistemaSensores(temperaturas),
@@ -319,6 +339,8 @@ async function obtenerSistemas() {
 module.exports = {
   calcularEstadoSensor,
   calcularEstadoCuartel,
+  calcularEstadoAntiheladas,
+  calcularEstadoRiego,
   calcularTendencia,
   estaFueraDeUmbral,
   obtenerSensorPorId,

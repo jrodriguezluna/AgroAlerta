@@ -1,7 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  calcularEstadoAntiheladas,
   calcularEstadoCuartel,
+  calcularEstadoRiego,
   calcularEstadoSensor,
   calcularTendencia,
 } = require('../src/services/monitoreo');
@@ -20,6 +22,8 @@ function sensor(overrides = {}) {
 test('sensor sin valor u operativo da SIN_DATOS', () => {
   assert.equal(calcularEstadoSensor(sensor({ valor: null })), 'SIN_DATOS');
   assert.equal(calcularEstadoSensor(sensor({ estado_operativo: 'MANTENCION' })), 'SIN_DATOS');
+  assert.equal(calcularEstadoSensor(sensor({ estado_operativo: 'ERROR' })), 'CRITICO');
+  assert.equal(calcularEstadoSensor(sensor({ valor: null, estado_operativo: 'ERROR' })), 'CRITICO');
 });
 
 test('clasifica salidas del umbral según el 5 por ciento', () => {
@@ -50,6 +54,24 @@ test('cuartel usa el peor estado con datos o SIN_DATOS si no hay ninguno', () =>
     'CRITICO',
   );
   assert.equal(calcularEstadoCuartel([sensor({ valor: null })]), 'SIN_DATOS');
+  assert.equal(
+    calcularEstadoCuartel([sensor({ estado_operativo: 'ERROR' }), sensor({ valor: 50 })]),
+    'CRITICO',
+  );
+});
+
+test('antiheladas distingue funcionamiento completo, parcial, falla y falta de datos', () => {
+  assert.equal(calcularEstadoAntiheladas(['ENCENDIDO', 'ENCENDIDO']), 'NORMAL');
+  assert.equal(calcularEstadoAntiheladas(['ENCENDIDO', 'APAGADO']), 'PRECAUCION');
+  assert.equal(calcularEstadoAntiheladas(['ENCENDIDO', 'FALLA']), 'CRITICO');
+  assert.equal(calcularEstadoAntiheladas(['SIN_RESPUESTA']), 'SIN_DATOS');
+});
+
+test('riego refleja la salud de sus actuadores y no la de los sensores de cuartel', () => {
+  assert.equal(calcularEstadoRiego(['ENCENDIDO', 'APAGADO']), 'NORMAL');
+  assert.equal(calcularEstadoRiego(['ENCENDIDO', 'MANTENCION']), 'PRECAUCION');
+  assert.equal(calcularEstadoRiego(['APAGADO', 'FALLA']), 'CRITICO');
+  assert.equal(calcularEstadoRiego([]), 'SIN_DATOS');
 });
 
 test('tendencia compara la primera y última lectura disponibles', () => {

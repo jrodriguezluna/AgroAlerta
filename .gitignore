@@ -1,7 +1,8 @@
 *.iml
 .gradle
 /local.properties
-/docs
+/docs/*
+!/docs/plan-ajustes-monitoreo.md
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml

@@ -32,15 +32,14 @@ const val TEXTO_TECNICO_REVISAR = "Revisar"
 
 data class VisualEstado(val icono: ImageVector, val texto: String, val colores: ColoresEstado)
 
-/**
- * El técnico no distingue "Precaución" de "Normal": solo necesita saber si algo está bien,
- * si hay que revisarlo o si no hay datos.
- */
 fun EstadoSensor.paraRol(rol: Rol): EstadoSensor =
-    if (rol == Rol.TECNICO && this == EstadoSensor.PRECAUCION) EstadoSensor.NORMAL else this
+    if (rol == Rol.TECNICO && this == EstadoSensor.PRECAUCION) EstadoSensor.CRITICO else this
 
 fun EstadoSensor.visual(rol: Rol): VisualEstado {
     val tecnico = rol == Rol.TECNICO
+    if (tecnico && this == EstadoSensor.PRECAUCION) {
+        return VisualEstado(Icons.Rounded.Warning, TEXTO_TECNICO_REVISAR, ColoresAgro.precaucion)
+    }
     return when (paraRol(rol)) {
         EstadoSensor.NORMAL -> VisualEstado(Icons.Rounded.CheckCircle, if (tecnico) TEXTO_TECNICO_OK else "Normal", ColoresAgro.normal)
         EstadoSensor.PRECAUCION -> VisualEstado(Icons.Rounded.Warning, "Precaución", ColoresAgro.precaucion)
