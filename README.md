@@ -46,7 +46,7 @@ Para una demostración con datos vivos, deja `DEMO_MODE=true` en `backend/.env`.
 
 El backend crea un índice único para teléfonos normalizados (con o sin `+`). Si ya existen teléfonos duplicados, el arranque se detendrá y habrá que resolver esos registros antes de activar la restricción.
 
-La aplicación apunta a `http://10.0.2.2:3000/api` para conectarse al backend local desde un emulador Android. La API debe estar ejecutándose en el computador anfitrión.
+La app apunta actualmente a `https://agroalerta.duckdns.org/api/`. Para desarrollo local, cambia `ApiClient.BASE_URL` a `http://10.0.2.2:3000/api/` desde un emulador Android o a la IP LAN del computador desde un teléfono conectado a la misma red.
 
 El seed crea estas cuentas de prueba:
 
