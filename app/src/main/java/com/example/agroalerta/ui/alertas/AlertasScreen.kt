@@ -54,6 +54,7 @@ fun AlertasScreen(
     iniciales: String,
     alertas: List<Alerta>,
     desactualizado: Boolean,
+    actualizadoEn: String?,
     onPerfil: () -> Unit,
     onAbrirAlerta: (Int) -> Unit,
 ) {
@@ -69,7 +70,7 @@ fun AlertasScreen(
 
     Column(Modifier.fillMaxSize()) {
         AgroTopBar(titulo = "Alertas", rol = rol, iniciales = iniciales, onPerfil = onPerfil)
-        if (desactualizado) StaleBanner(compacto = true)
+        if (desactualizado) StaleBanner(compacto = true, hace = "Última actualización: ${actualizadoEn ?: "—"}")
 
         Row(Modifier.fillMaxWidth()) {
             Pestana("Activas", pestana == 0, cantidadActivas, { pestana = 0 }, Modifier.weight(1f))

@@ -122,7 +122,7 @@ fun AgroTopBar(
 
 /** Franja ámbar que avisa que se están mostrando las últimas lecturas guardadas (sin conexión). */
 @Composable
-fun StaleBanner(modifier: Modifier = Modifier, compacto: Boolean = false, hace: String = "hace 25 min") {
+fun StaleBanner(modifier: Modifier = Modifier, compacto: Boolean = false, hace: String = "") {
     Column(modifier) {
         Row(
             modifier = Modifier

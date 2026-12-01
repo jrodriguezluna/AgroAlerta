@@ -266,6 +266,7 @@ fun MainScreen(
                         iniciales = iniciales,
                         alertas = alertas,
                         desactualizado = desactualizado,
+                        actualizadoEn = actualizadoEn,
                         onPerfil = { nav.navigate(RutasMain.PERFIL) },
                         onAbrirAlerta = { nav.navigate(RutasMain.alerta(it)) }
                     )
